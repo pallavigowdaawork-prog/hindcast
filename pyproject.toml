@@ -1,0 +1,30 @@
+[project]
+name = "hindcast"
+version = "0.1.0"
+description = "Replay real past questions against an answering agent that may only see the docs as they stood when the question was asked."
+requires-python = ">=3.11"
+dependencies = [
+    "httpx",
+    "google-genai>=3.12,<3.13",
+    "fastapi",
+    "pydantic",
+    "uvicorn",
+    "jinja2",
+    "pyyaml",
+]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[project.scripts]
+hindcast = "hindcast.cli:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.package-data]
+hindcast = ["templates/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

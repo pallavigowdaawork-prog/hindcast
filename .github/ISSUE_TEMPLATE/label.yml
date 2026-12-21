@@ -1,0 +1,25 @@
+name: Wrong label or grade
+description: A question's required facts are wrong, or an answer was graded wrongly
+labels: [label]
+body:
+  - type: input
+    id: discussion
+    attributes:
+      label: Discussion number
+      description: The GitHub discussion the label is about
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is wrong
+      description: Which fact or grade, and what it should be
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: A quote from the accepted answer, the docs or the source as they stood then
+    validations:
+      required: true

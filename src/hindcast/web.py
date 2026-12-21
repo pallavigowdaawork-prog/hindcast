@@ -1,0 +1,108 @@
+"""The local page: the chart, one question in detail, and the ask box."""
+import json
+import os
+import queue
+import threading
+from datetime import datetime, timezone
+from pathlib import Path
+
+from fastapi import FastAPI, Request
+from fastapi.responses import HTMLResponse, StreamingResponse
+from fastapi.templating import Jinja2Templates
+from pydantic import BaseModel, Field
+
+from .agents import DEFAULT_GEMINI, AgentError, QuotaExhausted, get_agent
+from .chart import NAMES, bands, compare, looked_up
+from .docs import DocsError, docs_for
+from .labels import LabelError, has_fact, load_labelled
+from .model import clean_body
+from .store import connect
+
+DAILY_ASK_CAP = 20
+REPO = "fastapi/fastapi"
+
+app = FastAPI()
+templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
+
+
+@app.get("/", response_class=HTMLResponse)
+def home(request: Request, q: int | None = None, agent: str = DEFAULT_GEMINI):
+    context = {"gemini_on": bool(os.environ.get("GEMINI_API_KEY")), "ask_name": NAMES[ask_agent()], "cap": DAILY_ASK_CAP}
+    try:
+        db = connect()
+        pairs = load_labelled(db)
+    except LabelError as error:
+        return templates.TemplateResponse(request, "page.html", context | {"problem": str(error)})
+    chart = bands(db, pairs)
+    agent = agent if agent in NAMES else DEFAULT_GEMINI
+    context |= {"chart": chart, "questions": len(pairs), "comparison": compare(chart[0], chart[1]),
+                "human_checked": sum(label.human_checked for _, label in pairs), "agent": agent, "asked_for": q}
+    # open on something worth reading: a question the two models did not answer equally well
+    number = q or next((a.question.number for a, b in zip(chart[0]["stations"], chart[1]["stations"])
+                        if a.verdict != b.verdict), pairs[0][0].number)
+    for band in chart:
+        for station in band["stations"]:
+            if station.question.number == number and band["agent"] == agent:
+                row = db.execute("SELECT answer_body, answer_url FROM question WHERE number = ?", (number,)).fetchone()
+                context["detail"] = {
+                    "station": station, "name": band["name"], "real": row["answer_body"], "real_url": row["answer_url"],
+                    "body": clean_body(station.question.body),
+                    "searches": looked_up(station.result) if station.result else [],
+                    "facts": [(fact, bool(station.result) and has_fact(station.result["answer"], fact))
+                              for fact in station.label.facts]}
+    return templates.TemplateResponse(request, "page.html", context)
+
+
+def ask_agent() -> str:
+    return DEFAULT_GEMINI if os.environ.get("GEMINI_API_KEY") else "baseline"
+
+
+class Ask(BaseModel):  # JSON only: another website cannot post it here without a CORS preflight, which fails
+    question: str = Field(min_length=1, max_length=2000)
+
+
+def count_ask(db) -> bool:
+    """Count before calling Google: a failed question uses quota too."""
+    day = f"{datetime.now(timezone.utc):%Y-%m-%d}"
+    asked = db.execute("SELECT n FROM ask_count WHERE day = ?", (day,)).fetchone()
+    if (asked["n"] if asked else 0) >= DAILY_ASK_CAP:
+        return False
+    db.execute("INSERT INTO ask_count VALUES (?, 1) ON CONFLICT(day) DO UPDATE SET n = n + 1", (day,))
+    db.commit()
+    return True
+
+
+def answer_events(question: str, emit) -> None:
+    try:
+        db, name, now = connect(), ask_agent(), datetime.now(timezone.utc)
+        if name != "baseline" and not count_ask(db):
+            return emit(event="limit", message=f"Today's {DAILY_ASK_CAP} questions are used up. The limit resets at 00:00 UTC.")
+        docs = docs_for(db, REPO)
+
+        def search(query):
+            hits = docs.search(query, now)
+            emit(event="search", query=query[:200], found=[h.source for h in hits])
+            return hits
+
+        answer = get_agent(name)(question, search)
+        emit(event="answer", text=answer.text, sources=answer.sources, commit=docs.commit_at(now)[:10])
+    except QuotaExhausted:
+        emit(event="limit", message="Google's free limit is used up for now. Try again later.")
+    except AgentError as error:
+        emit(event="error", message=str(error))
+    except DocsError as error:
+        emit(event="error", message=f"No copy of the docs to search. Run hindcast fetch first. ({error})")
+
+
+@app.post("/ask")
+def ask(body: Ask):
+    events: queue.Queue = queue.Queue()
+
+    def work():
+        try:
+            answer_events(body.question, lambda **event: events.put(event))
+        finally:
+            events.put(None)
+
+    threading.Thread(target=work, daemon=True).start()
+    return StreamingResponse((json.dumps(e) + "\n" for e in iter(events.get, None)), media_type="application/x-ndjson")

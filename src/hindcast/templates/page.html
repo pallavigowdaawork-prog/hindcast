@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>hindcast: would the AI have answered this?</title>
+<style>{% include "style.css" %}</style>
+</head>
+<body>
+{% macro symbol(verdict, future=[]) -%}
+<svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+{%- if verdict is none %}<circle cx="12" cy="12" r="2.5" class="ink"/>
+{%- else %}
+<circle cx="12" cy="12" r="9" class="ring{% if verdict == "don't know" %} dashed{% endif %}"/>
+{%- if verdict == "solved" %}<circle cx="12" cy="12" r="9" class="ink"/>
+{%- elif verdict == "partial" %}<path d="M12 3a9 9 0 0 1 0 18z" class="ink"/>{% endif %}
+{%- if future %}<path d="M3 3l18 18M21 3L3 21" class="cross"/>{% endif %}{% endif -%}
+</svg>
+{%- endmacro %}
+{% macro counts(tally) -%}
+{% if tally.run %}{% for name, n in tally.counts %}<span>{{ name }} <b>{{ n }}</b></span>{% endfor %}<span>of <b>{{ tally.run }}</b></span>
+{%- else %}<span>nothing run yet</span>{% endif %}
+{%- if tally.unfindable %}<span class="aside">{{ tally.unfindable }} not counted, answer not findable then ({{ tally.unfindable_solved }} solved)</span>{% endif %}
+{%- endmacro %}
+
+<header>
+  <h1>hindcast</h1>
+  <p>Real questions people asked about FastAPI, replayed to an AI that could only search the docs and code <em>as they stood that day</em>.</p>
+</header>
+
+<main>
+{% if problem %}
+  <section class="state" role="alert">
+    <h2>The chart has no data yet</h2>
+    <p>{{ problem }}</p>
+    <p>Fetch the questions, then run an agent:</p>
+    <pre>hindcast fetch fastapi/fastapi --since 2026-02-01 --until 2026-04-16
+hindcast fetch fastapi/fastapi --since 2026-10-30 --until 2026-12-08
+hindcast run --agent baseline</pre>
+  </section>
+{% else %}
+  <p class="verdict">
+  {% if not comparison %}No model run is saved yet. Run <code>hindcast run --agent gemini-3.1-flash-lite</code> to fill the chart.
+  {% else %}Fully solved, of {{ comparison.n }} questions with a findable answer:
+    {{ chart[0].name }} <b>{{ comparison.solved[0] }}</b>, {{ chart[1].name }} <b>{{ comparison.solved[1] }}</b>.
+    {% if comparison.leader %}<strong>{{ comparison.leader }} did better</strong>
+    {% else %}<strong>Too close to call:</strong>{% endif %}
+    counting part-answers, {{ chart[0].name[7:] }} did better on {{ comparison.ahead }} and {{ chart[1].name[7:] }} on {{ comparison.behind }}.
+  {% endif %}
+  </p>
+  <p class="fine">{{ human_checked }} of {{ questions }} answer keys checked by a person{% if not human_checked %}, so every score is provisional{% endif %}. Grading is phrase matching, which is crude: it can call a miss partial, or miss a correct answer worded differently. In one check of 16 of the 22 Dec answers, the grader and a hand grading by an AI agreed on 7 before the answer keys were revised and 11 after.</p>
+
+  <section class="chart" aria-label="Results, one band per agent, questions in the order they were asked">
+    <ul class="key">
+      <li>{{ symbol("solved") }} solved</li>
+      <li>{{ symbol("partial") }} partial</li>
+      <li>{{ symbol("wrong") }} wrong</li>
+      <li>{{ symbol("don't know") }} said "I don't know"</li>
+      <li>{{ symbol("wrong", ["x"]) }} named a release that did not exist yet</li>
+      <li><span class="station unfindable"><small>date</small></span> answer not findable then</li>
+    </ul>
+    {% for band in chart %}
+    <div class="band">
+      <h2>{{ band.name }}</h2>
+      <div class="sides{% if band.released %} split {{ 'cold' if loop.index0 == 0 else 'warm' }}{% endif %}">
+      {% for side in band.sides %}
+        {% if band.released and loop.index0 == 1 %}
+        <div class="front"><span>released {{ band.released.strftime("%d %b %Y").lstrip("0") }}</span></div>
+        {% endif %}
+        <div class="side">
+          {% if band.released %}<h3>{{ "Asked before release: may have seen it in training" if loop.index0 == 0 else "Asked after release: cannot have seen it" }}</h3>{% endif %}
+          <ol>
+          {% for s in side.stations %}
+            <li><a class="station{% if not s.label.in_docs %} unfindable{% endif %}" href="?q={{ s.question.number }}&amp;agent={{ band.agent }}#detail"
+                   {% if detail and detail.station.question.number == s.question.number and agent == band.agent %}aria-current="true"{% endif %}
+                   title="{{ s.question.title }}"
+                   aria-label="{{ s.question.asked_at.strftime('%d %b') }}, {{ s.verdict or 'not run' }}{% if s.future %}, names a future release{% endif %}: {{ s.question.title }}">
+              {{ symbol(s.verdict, s.future) }}<small>{{ s.question.asked_at.strftime("%d %b").lstrip("0") }}</small></a></li>
+          {% endfor %}
+          </ol>
+          <p class="counts">{{ counts(side.tally) }}</p>
+        </div>
+      {% endfor %}
+      </div>
+    </div>
+    {% endfor %}
+    <p class="fine">Stations are in the order asked, not spaced to scale.</p>
+  </section>
+
+  <section id="detail" class="detail" aria-label="The selected question">
+  {% if detail %}
+    {% set s = detail.station %}
+    <h2><a href="{{ s.question.url }}">{{ s.question.title }}</a></h2>
+    <p class="fine">Asked {{ s.question.asked_at.strftime("%d %b %Y, %H:%M") }} UTC
+      {%- if s.result %}; {{ detail.name }} saw commit <code>{{ s.result.docs_commit[:10] }}</code>{% if s.result.docs_version %} (FastAPI {{ s.result.docs_version }}){% endif %}{% endif %}</p>
+    <nav aria-label="Agent">
+      {% for band in chart %}<a href="?q={{ s.question.number }}&amp;agent={{ band.agent }}#detail" {% if band.agent == agent %}aria-current="true"{% endif %}>{{ band.name }}</a>{% endfor %}
+    </nav>
+    <details><summary>The question as asked</summary><pre>{{ detail.body }}</pre></details>
+    {% if not s.result %}
+      <p class="state">{{ detail.name }} has not answered this one. <code>hindcast run --agent {{ agent }}</code> picks up where the last run stopped.</p>
+    {% else %}
+      <h3>What it looked up</h3>
+      <ol class="searches">
+      {% for search in detail.searches %}
+        <li><details><summary><q>{{ search.query }}</q>: {{ search.found | length }} passages</summary>
+          <ul>{% for source in search.found %}<li>{{ source }}</li>{% else %}<li>nothing found</li>{% endfor %}</ul></details></li>
+      {% else %}<li>It answered without searching.</li>{% endfor %}
+      </ol>
+      <div class="columns">
+        <div><h3>Its answer: {{ s.verdict }}</h3><pre>{{ s.result.answer }}</pre></div>
+        <div><h3>The <a href="{{ detail.real_url }}">accepted answer</a></h3><pre>{{ detail.real }}</pre></div>
+      </div>
+      <h3>Why "{{ s.verdict }}"</h3>
+      <ul class="facts">
+      {% for fact, found in detail.facts %}
+        <li><b>{{ "found" if found else "missing" }}</b> {% for phrase in fact %}<code>{{ phrase }}</code>{% if not loop.last %} or {% endif %}{% endfor %}</li>
+      {% endfor %}
+      </ul>
+      {% if s.future %}<p>Crossed: the answer names {{ s.future | join(", ") }}, newer than {{ s.result.docs_version }}.</p>{% endif %}
+      {% if not s.label.in_docs %}<p>The accepted answer rests on something the docs and code did not hold then, so "I don't know" was a fair reply.</p>{% endif %}
+    {% endif %}
+  {% else %}
+    <p class="state">No labelled question number {{ asked_for }}. Pick a station on the chart.</p>
+  {% endif %}
+  </section>
+{% endif %}
+
+  <section class="ask">
+    <h2>Ask it something</h2>
+    <p class="fine">{{ ask_name }} searches the docs and code as they stand in your local copy.
+    {% if gemini_on %}Your question is sent to Google (Gemini API, free tier) and may be used to improve its products. Do not paste anything private. {{ cap }} questions a day.
+    {% else %}No model is used and nothing leaves this machine. Set <code>GEMINI_API_KEY</code> and restart to use Gemini.{% endif %}</p>
+    <form id="ask">
+      <label for="question">Your question about FastAPI</label>
+      <textarea id="question" rows="3" maxlength="2000" required></textarea>
+      <button>Ask</button>
+    </form>
+    <noscript><p class="state">The ask box needs JavaScript. The chart does not.</p></noscript>
+    <div id="reply" aria-live="polite"></div>
+  </section>
+</main>
+<script>{% include "ask.js" %}</script>
+</body>
+</html>

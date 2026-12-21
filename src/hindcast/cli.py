@@ -1,0 +1,55 @@
+import argparse
+import sys
+from datetime import datetime, timezone
+
+import uvicorn
+
+from .agents import AgentError, get_agent
+from .docs import DocsError, sync_clone
+from .github import GitHub, GitHubError, fetch_questions
+from .labels import LabelError, load_labelled
+from .replay import run_agent
+from .store import connect
+
+PORT = 8101
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="hindcast")
+    commands = parser.add_subparsers(dest="command", required=True)
+    fetch = commands.add_parser("fetch", help="download answered discussions and the repo's history")
+    fetch.add_argument("repo", help="owner/repo")
+    fetch.add_argument("--since", required=True, help="YYYY-MM-DD, UTC")
+    fetch.add_argument("--until", help="YYYY-MM-DD, UTC: leave out newer questions (saves requests)")
+    run = commands.add_parser("run", help="answer every labelled question")
+    run.add_argument("--agent", required=True, help="baseline, gemini-3.1-flash-lite or gemini-3.5-flash-lite")
+    commands.add_parser("serve", help=f"the chart on http://127.0.0.1:{PORT}")
+    args = parser.parse_args(argv)
+    try:
+        return {"fetch": do_fetch, "run": do_run, "serve": do_serve}[args.command](args)
+    except (GitHubError, DocsError, LabelError, AgentError, ValueError) as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 1
+
+
+def do_fetch(args) -> int:
+    since = datetime.fromisoformat(args.since).replace(tzinfo=timezone.utc)
+    until = datetime.fromisoformat(args.until).replace(tzinfo=timezone.utc) if args.until else None
+    db = connect()
+    sync_clone(args.repo)
+    gh = GitHub(db)
+    stored = fetch_questions(gh, args.repo, since, until)
+    print(f"{stored} answered questions from {args.since} to {args.until or 'now'} saved ({gh.requests_made} GitHub requests made)")
+    return 0
+
+
+def do_run(args) -> int:
+    db = connect()
+    print(run_agent(db, args.agent, get_agent(args.agent), load_labelled(db)))
+    return 0
+
+
+def do_serve(args) -> int:
+    from .web import app
+    uvicorn.run(app, host="127.0.0.1", port=PORT)
+    return 0
