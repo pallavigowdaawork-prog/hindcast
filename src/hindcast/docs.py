@@ -4,7 +4,9 @@ THE RULE: for a question asked at T, search sees only the commits of the default
 branch's first-parent history that, together with every commit before them on that
 line, are strictly older than T. `Docs.commit_at` is the only place that decides
 this, and `Docs.search` is the only way to read documentation or source code; both
-are keyed by that commit, so nothing written after T can reach an agent.
+are keyed by that commit, so nothing written after T can reach an agent. The
+ranking too: each commit is searched in an index of its own, because BM25 counts
+words over the whole table it ranks.
 """
 import re
 import sqlite3
@@ -16,7 +18,7 @@ from .model import Hit
 from .store import CACHE_DIR
 
 Sources = list[tuple[str, str]]  # (directory prefix, file suffix) to index
-SOURCES: dict[str, Sources] = {"fastapi/fastapi": [("docs/en/docs/", ".md"), ("fastapi/", ".py")]}
+SOURCES: dict[str, Sources] = {"fastapi/fastapi": [("docs/en/docs/", ".md"), ("fastapi/", ".py"), ("docs_src/", ".py")]}
 DEFAULT_SOURCES: Sources = [("docs/", ".md")]
 STOPWORDS = set("the and for with that this are you not but can how what when from have has was use using "
                 "get does did why which would should could there their into your about any all one".split())
@@ -108,19 +110,34 @@ class Docs:
 
     def search(self, query: str, asked_at: datetime, limit: int = 8) -> list[Hit]:
         commit = self.commit_at(asked_at)
-        self._index(commit)
+        table = self._snapshot(commit)
         terms = query_terms(query)
         if not terms:
             return []
         match = " OR ".join(f'"{t}"' for t in terms)
         rows = self.db.execute(
-            "SELECT s.path, chunk.title, chunk.raw, bm25(chunk) AS score FROM chunk "
-            "JOIN snapshot s ON s.blob = chunk.blob WHERE s.commit_sha = ? AND chunk MATCH ? "
-            "ORDER BY score LIMIT ?", (commit, match, limit)).fetchall()
+            f"SELECT path, title, raw, bm25({table}) AS score FROM temp.{table} WHERE {table} MATCH ? "
+            "ORDER BY score, rowid LIMIT ?", (match, limit)).fetchall()
         return [Hit(r["path"], r["title"], r["raw"], r["score"]) for r in rows]
 
+    def _snapshot(self, commit: str) -> str:
+        """A temporary full-text index of this commit alone, filled in path order so that ties
+        rank the same way whatever else the database holds."""
+        table = f"snapshot_{commit}"
+        if self.db.execute("SELECT 1 FROM temp.sqlite_master WHERE name = ?", (table,)).fetchone():
+            return table
+        self._index(commit)
+        self.db.execute(f"CREATE VIRTUAL TABLE temp.{table} USING fts5("
+                        "path UNINDEXED, heading, text, title UNINDEXED, raw UNINDEXED, tokenize='porter unicode61')")
+        self.db.execute(  # CROSS JOIN: read the stored chunks once and look each one up in the tree
+            f"INSERT INTO temp.{table} SELECT s.path, c.heading, c.text, c.title, c.raw "
+            "FROM chunk c CROSS JOIN tree_file s ON s.blob = c.blob WHERE s.commit_sha = ? "
+            "ORDER BY s.path, c.rowid", (commit,))
+        self.db.commit()
+        return table
+
     def _index(self, commit: str) -> None:
-        if self.db.execute("SELECT 1 FROM snapshot WHERE commit_sha = ? LIMIT 1", (commit,)).fetchone():
+        if self.db.execute("SELECT 1 FROM tree_file WHERE commit_sha = ? LIMIT 1", (commit,)).fetchone():
             return
         listing = run_git(self.git_dir, "ls-tree", "-r", "-z", commit, "--", *(prefix for prefix, _ in self.sources))
         files = [(path, blob) for blob, path in _parse_tree(listing)
@@ -133,7 +150,7 @@ class Docs:
             self.db.executemany("INSERT INTO chunk (blob, heading, text, title, raw) VALUES (?, ?, ?, ?, ?)",
                                 [(blob, " ".join(words(h)), " ".join(words(t)), h, t) for h, t in split_sections(path, text)])
             self.db.execute("INSERT INTO chunked VALUES (?)", (blob,))
-        self.db.executemany("INSERT INTO snapshot VALUES (?, ?, ?)", [(commit, p, b) for p, b in files])
+        self.db.executemany("INSERT INTO tree_file VALUES (?, ?, ?)", [(commit, p, b) for p, b in files])
         self.db.commit()
 
 

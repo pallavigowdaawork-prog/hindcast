@@ -1,4 +1,7 @@
 /* Printed synoptic chart: pale paper, fine blue isobars, black station symbols, red and blue fronts. */
+@font-face { font-family: Overpass; src: url(/fonts/overpass-latin-400-normal.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: Overpass; font-weight: 700; src: url(/fonts/overpass-latin-700-normal.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: "Overpass Mono"; src: url(/fonts/overpass-mono-latin-400-normal.woff2) format("woff2"); font-display: swap; }
 :root {
   --paper: #eef2ec; --sheet: #f8faf6; --ink: #15202b; --soft: #4a5866; --iso: #9bbbd6;
   --cold: #0b56b8; --warm: #c1272d; --link: #0b4f9c;
@@ -10,16 +13,18 @@
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--paper); color: var(--ink); overflow-wrap: anywhere;
-       font: 17px/1.45 Bahnschrift, "DIN Alternate", "Barlow", "Roboto Condensed", "Arial Narrow", sans-serif; }
+       font: 17px/1.45 Overpass, sans-serif; }
+.skip { position: absolute; left: -999rem; }
+.skip:focus { position: static; display: inline-flex; align-items: center; min-height: 44px; margin: .5rem 1rem; }
 header, main { max-width: 78rem; margin: 0 auto; padding: 0 1rem; }
 header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 1.5rem; padding-top: 1.25rem; }
-h1 { margin: 0; font-size: 2.6rem; font-stretch: condensed; }
+h1 { margin: 0; font-size: 2.6rem; }
 header p { margin: 0; font-size: 1.25rem; max-width: 46rem; }
 h2 { font-size: 1.3rem; margin: 1.2rem 0 .4rem; }
 h3 { font-size: 1rem; font-weight: normal; color: var(--soft); margin: .6rem 0 .2rem; }
 a { color: var(--link); }
 :focus-visible { outline: 3px solid var(--warm); outline-offset: 2px; }
-code, pre { font: .85em/1.45 ui-monospace, "Cascadia Mono", Consolas, monospace; }
+code, pre { font: .85em/1.45 "Overpass Mono", monospace; }
 pre { white-space: pre-wrap; margin: 0; padding: .75rem; background: var(--sheet); border: 1px solid var(--iso);
       max-height: 26rem; overflow: auto; }
 .verdict { font-size: 1.35rem; margin: 1rem 0 0; font-variant-numeric: tabular-nums; }
@@ -42,6 +47,7 @@ a.station:hover { border-color: var(--iso); }
 .unfindable small { text-decoration: underline wavy var(--soft); }
 .ring { fill: var(--sheet); stroke: var(--ink); stroke-width: 1.8; }
 .dashed { stroke-dasharray: 3 2.6; }
+.faint { fill: none; stroke: var(--soft); stroke-width: 1; }
 .ink { fill: var(--ink); }
 .cross { stroke: var(--warm); stroke-width: 2.4; }
 .counts { display: flex; flex-wrap: wrap; gap: 0 1rem; margin: .2rem 0 0; font-variant-numeric: tabular-nums; }
