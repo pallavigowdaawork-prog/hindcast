@@ -9,6 +9,7 @@ from .docs import DocsError, sync_clone
 from .github import GitHub, GitHubError, fetch_questions
 from .labels import LabelError, load_labelled
 from .replay import run_agent
+from .sheet import blind_sheet, save_answers
 from .store import connect
 
 PORT = 8101
@@ -23,10 +24,12 @@ def main(argv: list[str] | None = None) -> int:
     fetch.add_argument("--until", help="YYYY-MM-DD, UTC: leave out newer questions (saves requests)")
     run = commands.add_parser("run", help="answer every labelled question")
     run.add_argument("--agent", required=True, help="baseline, gemini-3.1-flash-lite or gemini-3.5-flash-lite")
+    commands.add_parser("sheet", help="write the blind sheet of answers not judged yet to standard output")
+    commands.add_parser("answers", help="save the scored answers in labels/, next to the verdicts")
     commands.add_parser("serve", help=f"the chart on http://127.0.0.1:{PORT}")
     args = parser.parse_args(argv)
     try:
-        return {"fetch": do_fetch, "run": do_run, "serve": do_serve}[args.command](args)
+        return {"fetch": do_fetch, "run": do_run, "sheet": do_sheet, "answers": do_answers, "serve": do_serve}[args.command](args)
     except (GitHubError, DocsError, LabelError, AgentError, ValueError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 1
@@ -46,6 +49,17 @@ def do_fetch(args) -> int:
 def do_run(args) -> int:
     db = connect()
     print(run_agent(db, args.agent, get_agent(args.agent), load_labelled(db)))
+    return 0
+
+
+def do_sheet(args) -> int:
+    sys.stdout.reconfigure(encoding="utf-8")  # redirected to a file, Windows would pick a narrower one
+    print(blind_sheet(connect()), end="")
+    return 0
+
+
+def do_answers(args) -> int:
+    print(save_answers(connect()))
     return 0
 
 

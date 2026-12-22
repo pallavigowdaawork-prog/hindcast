@@ -2,7 +2,8 @@
 import pytest
 
 from conftest import at, docs_of
-from hindcast.docs import DocsError
+from hindcast.docs import SOURCES, Docs, DocsError
+from hindcast.store import connect
 
 
 def sources(hits):
@@ -108,3 +109,38 @@ def test_source_code_obeys_the_same_rule_and_is_split_by_function(db, repo):
 def test_camel_case_identifiers_are_found_by_their_words(db, repo):
     repo.commit(10, {"src/a.py": "class ServerSentEvent:\n    pass\n"})
     assert docs_of(db, repo).search("a server sent event class", at(50))[0].heading == "ServerSentEvent"
+
+
+def test_the_examples_folder_is_searched_as_it_stood_then(db, repo):
+    repo.commit(10, {"docs_src/app/tutorial001.py": "def read():\n    return 'walrus one'\n"})
+    repo.commit(100, {"docs_src/app/tutorial001.py": "def read():\n    return 'walrus two'\n"})
+    docs = Docs(db, repo.path / ".git", SOURCES["fastapi/fastapi"])
+    assert ["one" in h.text for h in docs.search("walrus", at(50))] == [True]
+    assert ["two" in h.text for h in docs.search("walrus", at(150))] == [True]
+
+
+def ranked(docs, query, second):
+    return [(h.source, h.score) for h in docs.search(query, at(second))]
+
+
+EARLY = {"docs/a.md": "# A\nheron heron marsh", "docs/b.md": "# B\nmarsh marsh reeds heron", "docs/c.md": "# C\nreeds"}
+LATE = {f"docs/late{n}.md": f"# L{n}\nheron " + "filler " * n for n in range(20)}
+
+
+def test_later_file_versions_change_neither_the_hits_nor_their_order(db, repo):
+    repo.commit(10, EARLY)
+    before = ranked(docs_of(db, repo), "heron marsh", 50)
+    repo.commit(100, LATE)
+    docs = docs_of(db, repo)
+    assert docs.search("heron", at(150))  # the later versions are stored now
+    db.execute("DROP TABLE temp." + docs._snapshot(docs.commit_at(at(50))))  # rank afresh, not from the first search
+    assert ranked(docs, "heron marsh", 50) == before
+
+
+def test_a_fresh_database_ranks_like_one_that_has_seen_other_dates(tmp_path, repo):
+    repo.commit(10, EARLY)
+    repo.commit(100, LATE)
+    used, fresh = docs_of(connect(tmp_path / "used.db"), repo), docs_of(connect(tmp_path / "fresh.db"), repo)
+    used.search("heron", at(150))
+    assert ranked(used, "heron marsh", 50) == ranked(fresh, "heron marsh", 50)
+    assert len(ranked(fresh, "heron marsh", 50)) == 2

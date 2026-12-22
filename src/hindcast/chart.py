@@ -6,13 +6,14 @@ from dataclasses import dataclass
 from math import comb
 
 from .agents import GEMINI_MODELS, RELEASED
-from .labels import PARTIAL, SOLVED, VERDICTS, Label, future_releases, grade
-from .model import Answer, Question
+from .labels import VERDICTS, Label, Verdict, answer_key, future_releases
+from .model import Question
 
 AGENTS = [*GEMINI_MODELS, "baseline"]
 NAMES = {"gemini-3.1-flash-lite": "Gemini 3.1 Flash-Lite", "gemini-3.5-flash-lite": "Gemini 3.5 Flash-Lite",
          "baseline": "Top search hit, no model"}
-RANK = {SOLVED: 2, PARTIAL: 1}  # a wrong answer and "I don't know" both rank 0
+SHOWN = dict(zip(VERDICTS, ("solved", "partial", "wrong", "don't know")))
+RANK = {"solved": 2, "partial": 1}  # a wrong answer and "I don't know" both rank 0
 
 
 @dataclass(frozen=True)
@@ -20,37 +21,57 @@ class Station:
     question: Question
     label: Label
     result: sqlite3.Row | None
-    verdict: str | None  # None: not run yet
+    judged: Verdict | None
     future: list[str]  # releases named in the answer that did not exist when the question was asked
 
+    @property
+    def verdict(self) -> str | None:
+        """None for a station that counts nowhere: not run, not judged, or not scored."""
+        return self.judged.verdict if self.judged else None
 
-def station(question: Question, label: Label, result: sqlite3.Row | None) -> Station:
+    @property
+    def state(self) -> str:
+        if self.result is None:
+            return "not run"
+        if self.label.unfindable:
+            return "not scored"
+        return SHOWN[self.verdict] if self.verdict else "not judged yet"
+
+
+def station(question: Question, label: Label, result: sqlite3.Row | None, verdicts: dict[str, Verdict]) -> Station:
     if result is None:
         return Station(question, label, None, None, [])
-    answer = Answer(result["answer"], abstained=bool(result["abstained"]))
-    return Station(question, label, result, grade(answer, label), future_releases(answer.text, result["docs_version"]))
+    judged = None if label.unfindable else verdicts.get(answer_key(question.number, result["answer"]))
+    return Station(question, label, result, judged, future_releases(result["answer"], result["docs_version"]))
 
 
 def tally(stations: list[Station]) -> dict:
-    """Counts over the questions run, keeping apart those whose answer could not be found at the time."""
-    findable = [s for s in stations if s.verdict and s.label.in_docs]
-    counts = Counter(s.verdict for s in findable)
-    return {"run": len(findable), "counts": [(name, counts[name]) for name in VERDICTS],
-            "solved": counts[SOLVED], "unfindable": sum(1 for s in stations if s.verdict and not s.label.in_docs),
-            "unfindable_solved": sum(s.verdict == SOLVED and not s.label.in_docs for s in stations)}
+    """Counts over the judged answers; what is left out is counted beside them."""
+    counts = Counter(s.verdict for s in stations if s.verdict)
+    states = Counter(s.state for s in stations)
+    return {"judged": sum(counts.values()), "counts": [(SHOWN[v], counts[v]) for v in VERDICTS],
+            "unjudged": states["not judged yet"], "unscored": states["not scored"]}
 
 
-def bands(db: sqlite3.Connection, pairs: list[tuple[Question, Label]]) -> list[dict]:
+def saved(answer: str | None) -> dict | None:
+    """An answer from the repository standing in for a run not made here: no commit, version or search log."""
+    return None if answer is None else {"answer": answer, "docs_commit": None, "docs_version": None, "searches": None}
+
+
+def bands(db: sqlite3.Connection, pairs: list[tuple[Question, Label]], verdicts: dict[str, Verdict],
+          answers: dict[tuple[str, int], str] | None = None) -> list[dict]:
     results = {(r["repo"], r["agent"], r["number"]): r for r in db.execute("SELECT * FROM result")}
+    answers = answers or {}
     ordered = sorted(pairs, key=lambda pair: pair[0].asked_at)
     chart = []
     for agent in AGENTS:
-        stations = [station(q, label, results.get((q.repo, agent, q.number))) for q, label in ordered]
+        stations = [station(q, label, results.get((q.repo, agent, q.number)) or saved(answers.get((agent, q.number))),
+                            verdicts) for q, label in ordered]
         released = RELEASED.get(agent)
         sides = [stations] if released is None else [[s for s in stations if s.question.asked_at < released],
                                                      [s for s in stations if s.question.asked_at >= released]]
         chart.append({"agent": agent, "name": NAMES[agent], "released": released, "stations": stations,
-                      "sides": [{"stations": side, "tally": tally(side)} for side in sides], "tally": tally(stations)})
+                      "sides": [{"stations": side, "tally": tally(side)} for side in sides]})
     return chart
 
 
@@ -61,8 +82,8 @@ def sign_test(wins: int, losses: int) -> float:
 
 
 def compare(first: dict, second: dict) -> dict | None:
-    """The two bands on the questions both have answered and whose answer could be found."""
-    pairs = [(a, b) for a, b in zip(first["stations"], second["stations"]) if a.verdict and b.verdict and a.label.in_docs]
+    """The two bands on the questions where both answers are judged."""
+    pairs = [(a, b) for a, b in zip(first["stations"], second["stations"]) if a.verdict and b.verdict]
     if not pairs:
         return None
     ahead = sum(RANK.get(a.verdict, 0) > RANK.get(b.verdict, 0) for a, b in pairs)
@@ -71,8 +92,8 @@ def compare(first: dict, second: dict) -> dict | None:
     if sign_test(ahead, behind) < 0.05:
         leader = first["name"] if ahead > behind else second["name"]
     return {"n": len(pairs), "ahead": ahead, "behind": behind, "leader": leader,
-            "solved": [sum(s.verdict == SOLVED for s in side) for side in zip(*pairs)]}
+            "solved": [sum(s.verdict == "solved" for s in side) for side in zip(*pairs)]}
 
 
-def looked_up(result: sqlite3.Row) -> list[dict]:
-    return json.loads(result["searches"])
+def looked_up(result: sqlite3.Row | dict) -> list[dict] | None:
+    return None if result["searches"] is None else json.loads(result["searches"])

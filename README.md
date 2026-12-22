@@ -2,11 +2,12 @@
 
 An AI that answers library questions looks good when you test it on questions whose answers are already in the docs,
 or in its training data. hindcast tests it the other way round: it takes real GitHub discussion questions that have an
-accepted answer, lets the agent search **only the documentation and source code as they stood when the question was
-asked**, and scores what it says against that answer. It is a hindcast: a forecast for a day already past, checked
-against what happened. One repository so far, `fastapi/fastapi`.
+accepted answer, lets the agent search **only the documentation, code examples and source as they stood when the
+question was asked**, and has what it says judged against that answer. It is a hindcast: a forecast for a day already past,
+checked against what happened. One repository so far, `fastapi/fastapi`.
 
-> **Status, 22 Dec 2026: early version.** The replay works. The grading does not yet: it looks for phrases and often disagrees with a careful reading, so treat the scores below as placeholders. Better grading is planned next.
+> **Status, 22 Dec 2026: early version.** One repository, 19 scored questions, verdicts by an AI model rather than a
+> person.
 
 ![The chart: one band per agent, one circle per question, each model's release date drawn as a weather front](docs/chart.png)
 
@@ -29,7 +30,8 @@ pytest                          # no network
 ```
 
 **Without a key** all of the above works: the chart shows the `baseline` band (the top search hit, no model), and the
-ask box returns the top hit without sending anything anywhere. The two model bands stay empty.
+ask box returns the top hit without sending anything anywhere. The two model bands show the saved answers and their
+verdicts.
 
 **With a key** (free tier), put `GEMINI_API_KEY` in the environment, then:
 
@@ -38,50 +40,65 @@ hindcast run --agent gemini-3.1-flash-lite
 hindcast run --agent gemini-3.5-flash-lite
 ```
 
-Calls are paced, each answer is saved as it arrives, and a stopped run carries on where it left off. Questions,
-including those typed in the ask box, go to Google and may be used to improve its products.
+Calls are paced, each answer is saved as it arrives, and a stopped run carries on where it left off. A verdict belongs
+to one exact answer, so where your own run says something else it shows as "not judged yet". The answers behind the
+table are in `labels/fastapi-fastapi.answers.jsonl`, each with a link to its question, and the page shows them for any
+agent you have not run. Some answers repeat code from the public question. Questions, including those typed in the ask
+box, go to Google and may be used to improve its products.
 
 ## Results
 
-From the saved answers of 22 Dec 2026: 24 questions (12 asked 4 Feb to 15 Apr, 12 asked 30 Oct to 7 Dec 2026).
-**No answer key has been checked by a person.** For 6 questions the accepted answer rests on something neither the
-docs nor the code held at the time (mostly another library's behaviour); they are left out of the scores.
+Answers saved on 22 Dec 2026 to 24 questions (12 asked 4 Feb to 15 Apr, 12 asked 30 Oct to 7 Dec 2026). For 5 of them
+the accepted answer rests on something neither the docs, the examples nor the code held at the time (a later release,
+a maintainer's ruling, another library's behaviour). Those are not scored, which leaves 19.
 
 | agent | asked | solved | partial | wrong | don't know | of |
 |---|---|---|---|---|---|---|
-| gemini-3.1-flash-lite | before its release (7 May) | 0 | 3 | 7 | 0 | 10 |
-| gemini-3.1-flash-lite | after | 1 | 5 | 2 | 0 | 8 |
-| gemini-3.5-flash-lite | before its release (21 Jul) | 0 | 5 | 5 | 0 | 10 |
-| gemini-3.5-flash-lite | after | 2 | 3 | 3 | 0 | 8 |
-| baseline | all | 0 | 2 | 15 | 1 | 18 |
+| gemini-3.1-flash-lite | before its release (7 May) | 5 | 3 | 3 | 0 | 11 |
+| gemini-3.1-flash-lite | after | 3 | 4 | 1 | 0 | 8 |
+| gemini-3.5-flash-lite | before its release (21 Jul) | 3 | 7 | 1 | 0 | 11 |
+| gemini-3.5-flash-lite | after | 4 | 2 | 2 | 0 | 8 |
+| baseline (top search hit, no model) | all | 1 | 2 | 13 | 3 | 19 |
 
-- **The two models cannot be told apart.** On the 18 scored questions 3.1 solved 1 and 3.5 solved 2; counting partial
-  answers, 3.1 did better on 2 and 3.5 on 4 (sign test, p = 0.69).
+- **19 questions show where the answers fail; they cannot rank the two models.** In full, 3.1 solved 8 and 3.5 solved 7.
+  Counting partial answers, each did better than the other on 4 questions (sign test, p = 1.00).
 - The before and after rows are different questions from different months, so the difference between them says
   nothing about training data.
 - Neither model ever said "I don't know".
-- The saved answers took 67 (3.1) and 114 (3.5) requests.
+- The saved answers took 68 (3.1) and 127 (3.5) requests.
 
-**How much to trust the grader: not much.** 16 model answers were drawn at random (seeded, leaving out answers whose
-grade had already been seen) and judged by hand against the accepted answer before the grader's verdict was read.
-The judge was the AI model that wrote this code, not a person. First figure: they agreed on 7 of 16. The answer keys
-were then revised, because several asked for side remarks and missed the point of the accepted answer, and the same
-saved answers were graded again: 11 of 16. That second figure is not independent, since the revision came after the
-check. The grader still calls some wrong answers partial because one phrase appears in them, and of the 3 answers
-judged solved by hand it finds 1.
+## How much to trust this
+
+- **Who judged:** an AI model, Claude Opus 5.6, not a person. It judged blind: for each question it saw the question,
+  the accepted answer and one to three answers under a key, not who wrote them. It took two rounds, because fixing how
+  search ranks passages changed 40 of the answers. One limit: the baseline returns a raw passage from the docs, so its
+  form can give it away.
+- **How many:** 57 answers, the 19 scored questions times three agents. Each verdict and its reason is in
+  `labels/fastapi-fastapi.verdicts.yaml`.
+- **A second opinion:** another AI model, Claude Sonnet, graded the same sheets separately and gave the same verdict on
+  45 of the 57 (Cohen's kappa 0.70). One was a flat contradiction, solved against wrong (`b758f2162a`); running the
+  code showed that the published "wrong" was right. The other 11 were one step apart. Only the first set is published.
+  Two models agreeing is not the same as being right.
+- **Code that was run:** for some answers, not all. On FastAPI 0.141.1, `726ac31e68` and `b0d43428fd` give a 422. On
+  0.119.1 (with pydantic 2.12.3; that question names 2.14.1) `b758f2162a` and the check in `2aad6de4a1` leave the same
+  error. `60a7b512db` loads the docs page but its schema is a 404, `388d25bb38` fails at startup, `ed7b0b74ce` and
+  `90c6cf2c93` raise ImportError and AttributeError, and `fd9e056661` works. The other verdicts rest on the judge's
+  knowledge of the libraries.
+- An earlier phrase-matching grader disagreed too often with a careful reading and was removed.
 
 ## How it works
 
 - **The time rule** is in `docs.py` (`Docs.commit_at`): for a question asked at T it walks the default branch's
   first-parent history oldest to newest and stops at the first commit not strictly older than T. Search (SQLite FTS5)
   only sees files at the commit before that point, and an agent gets a `search` function already bound to it.
-- Searched: `docs/en/docs/**/*.md` and `fastapi/**/*.py`, split by heading, function and class.
+- Searched: `docs/en/docs/**/*.md`, `fastapi/**/*.py` and the examples in `docs_src/**/*.py`, split by heading,
+  function and class. Each commit has an index of its own, so how passages rank depends on that commit alone.
 - The models pick their own searches (at most 5) and then answer, through the Interactions API with `store=False`,
   thinking `minimal`, and no tools but those two. They may also use what they learned in training, which is why
   each band is split at the model's release date.
-- `labels/fastapi-fastapi.yaml` lists, per question, the facts a correct answer needs, each as acceptable phrases.
-  Loading fails unless each fact appears in the accepted answer. All facts found is `solved`, some `partial`, none
-  `wrong`. The phrases are drafts written by a machine.
+- `labels/fastapi-fastapi.yaml` lists the questions, and why any of them is not scored. `hindcast sheet` writes the
+  blind sheet; `labels/fastapi-fastapi.verdicts.yaml` holds a verdict per answer, keyed by a hash of the question number
+  and the exact answer text.
 - A crossed circle means the answer names a FastAPI release that did not exist when the question was asked. None of
   the saved answers does.
 
@@ -90,6 +107,7 @@ judged solved by hand it finds 1.
 - The question text is today's. The REST API has no edit history, so a body edited after the answers arrived would
   leak. Nothing in these 24 looks edited, which is not proof.
 - The time rule trusts committer dates. A clock set far in the future hides later documentation (safe, but lossy).
-- Code examples under `docs_src/`, which the docs include by reference, are not searched. Neither are Starlette,
-  Pydantic or other discussions, where some answers live.
-- 24 questions from one repository are too few to rank anything.
+- Many examples in `docs_src/` come in near-identical variants, which can take several of the eight search results.
+- Starlette, Pydantic and other discussions are not searched, and some answers live there.
+
+The typefaces in `src/hindcast/fonts/` are Overpass and Overpass Mono, under the SIL Open Font License beside them.

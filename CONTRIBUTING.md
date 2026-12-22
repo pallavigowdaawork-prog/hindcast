@@ -16,8 +16,25 @@ pytest
 ## Rules for this project
 
 - The time rule comes first: nothing newer than the question may reach an agent. A change to `docs.py` needs a test with a real git history.
-- Each fact in a label needs at least one phrase that appears in the accepted answer; loading fails otherwise. Set `checked_by` to who checked it; never mark a machine-drafted label as human-checked.
+- A question is left unscored only with a reason (`unfindable`) in `labels/<owner>-<repo>.yaml`.
 - Fetched discussions and clones stay in `cache/` and are never committed.
+
+## Adding a verdict
+
+1. Run the agent, then write the blind sheet: `hindcast sheet > cache/sheet.md`. It shows each scored question, its
+   accepted answer and every answer not judged yet, under a key, without saying who wrote it.
+2. Judge each answer against the accepted one before looking up its author.
+3. Save the judged answers with `hindcast answers`, which rewrites `labels/fastapi-fastapi.answers.jsonl`.
+4. Add one line per answer to `labels/fastapi-fastapi.verdicts.yaml`, keeping the quotes around the key:
+
+```
+- {key: "0123456789", verdict: partial, reason: "One or two sentences.", judge: "name of the model"}
+```
+
+Name the real judge, and never present an AI model's verdict as a person's.
+
+`verdict` is `solved`, `partial`, `wrong` or `dont_know`. A key judged twice or an unknown verdict is refused. The page
+and the README say an AI model judged; change that wording if a person does.
 
 ## Pull requests
 

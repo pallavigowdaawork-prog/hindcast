@@ -8,13 +8,14 @@ from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, StreamingResponse
+from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, Field
 
 from .agents import DEFAULT_GEMINI, AgentError, QuotaExhausted, get_agent
 from .chart import NAMES, bands, compare, looked_up
 from .docs import DocsError, docs_for
-from .labels import LabelError, has_fact, load_labelled
+from .labels import LabelError, load_answers, load_labelled, load_verdicts
 from .model import clean_body
 from .store import connect
 
@@ -22,6 +23,7 @@ DAILY_ASK_CAP = 20
 REPO = "fastapi/fastapi"
 
 app = FastAPI()
+app.mount("/fonts", StaticFiles(directory=Path(__file__).parent / "fonts"), name="fonts")
 templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
 
 
@@ -30,16 +32,17 @@ def home(request: Request, q: int | None = None, agent: str = DEFAULT_GEMINI):
     context = {"gemini_on": bool(os.environ.get("GEMINI_API_KEY")), "ask_name": NAMES[ask_agent()], "cap": DAILY_ASK_CAP}
     try:
         db = connect()
-        pairs = load_labelled(db)
+        pairs, verdicts, answers = load_labelled(db), load_verdicts(), load_answers()
     except LabelError as error:
         return templates.TemplateResponse(request, "page.html", context | {"problem": str(error)})
-    chart = bands(db, pairs)
+    chart = bands(db, pairs, verdicts, answers)
     agent = agent if agent in NAMES else DEFAULT_GEMINI
-    context |= {"chart": chart, "questions": len(pairs), "comparison": compare(chart[0], chart[1]),
-                "human_checked": sum(label.human_checked for _, label in pairs), "agent": agent, "asked_for": q}
+    judged = [s.judged for band in chart for s in band["stations"] if s.judged]
+    context |= {"chart": chart, "comparison": compare(chart[0], chart[1]), "agent": agent, "asked_for": q,
+                "judges": ", ".join(sorted({v.judge for v in judged}))}
     # open on something worth reading: a question the two models did not answer equally well
     number = q or next((a.question.number for a, b in zip(chart[0]["stations"], chart[1]["stations"])
-                        if a.verdict != b.verdict), pairs[0][0].number)
+                        if a.state != b.state), pairs[0][0].number)
     for band in chart:
         for station in band["stations"]:
             if station.question.number == number and band["agent"] == agent:
@@ -47,9 +50,7 @@ def home(request: Request, q: int | None = None, agent: str = DEFAULT_GEMINI):
                 context["detail"] = {
                     "station": station, "name": band["name"], "real": row["answer_body"], "real_url": row["answer_url"],
                     "body": clean_body(station.question.body),
-                    "searches": looked_up(station.result) if station.result else [],
-                    "facts": [(fact, bool(station.result) and has_fact(station.result["answer"], fact))
-                              for fact in station.label.facts]}
+                    "searches": looked_up(station.result) if station.result else []}
     return templates.TemplateResponse(request, "page.html", context)
 
 

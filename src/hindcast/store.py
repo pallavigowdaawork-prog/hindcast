@@ -11,7 +11,8 @@ CREATE TABLE IF NOT EXISTS question (
     repo TEXT, number INTEGER, title TEXT, body TEXT, asked_at TEXT, url TEXT,
     answer_comment_id INTEGER, answer_body TEXT, answer_url TEXT,
     PRIMARY KEY (repo, number));
-CREATE TABLE IF NOT EXISTS snapshot (commit_sha TEXT, path TEXT, blob TEXT, PRIMARY KEY (commit_sha, path));
+CREATE TABLE IF NOT EXISTS tree_file (commit_sha TEXT, path TEXT, blob TEXT, PRIMARY KEY (commit_sha, path));
+CREATE INDEX IF NOT EXISTS tree_file_blob ON tree_file (commit_sha, blob);
 CREATE TABLE IF NOT EXISTS chunked (blob TEXT PRIMARY KEY);
 CREATE VIRTUAL TABLE IF NOT EXISTS chunk USING fts5(blob UNINDEXED, heading, text, title UNINDEXED, raw UNINDEXED, tokenize='porter unicode61');
 CREATE TABLE IF NOT EXISTS result (
