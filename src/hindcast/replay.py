@@ -32,6 +32,7 @@ def run_agent(db: sqlite3.Connection, name: str, agent: Agent, pairs: list[tuple
     done = {(r["repo"], r["number"]) for r in db.execute("SELECT repo, number FROM result WHERE agent = ?", (name,))}
     todo = [q for q, _ in pairs if (q.repo, q.number) not in done]
     for count, question in enumerate(todo):
+        print(f"{count + 1}/{len(todo)}: {name}, discussion {question.number}", flush=True)
         try:
             reply = answer_at(db, agent, question.repo, question.text, question.asked_at)
         except QuotaExhausted as stop:

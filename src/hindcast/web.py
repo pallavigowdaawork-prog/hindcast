@@ -2,6 +2,7 @@
 import json
 import os
 import queue
+import sqlite3
 import threading
 from datetime import datetime, timezone
 from pathlib import Path
@@ -79,18 +80,25 @@ def answer_events(question: str, emit) -> None:
         if name != "baseline" and not count_ask(db):
             return emit(event="limit", message=f"Today's {DAILY_ASK_CAP} questions are used up. The limit resets at 00:00 UTC.")
         docs = docs_for(db, REPO)
+        found = []
 
         def search(query):
             hits = docs.search(query, now)
+            found.extend(hits[:1])
             emit(event="search", query=query[:200], found=[h.source for h in hits])
             return hits
 
         answer = get_agent(name)(question, search)
-        emit(event="answer", text=answer.text, sources=answer.sources, commit=docs.commit_at(now)[:10])
+        commit, closest = docs.commit_at(now), None
+        if name == "baseline" and answer.abstained and found:  # too weak to be an answer, still worth a look
+            closest = {"source": found[0].source, "url": f"https://github.com/{REPO}/blob/{commit}/{found[0].path}"}
+        emit(event="answer", text=answer.text, sources=answer.sources, commit=commit[:10], closest=closest)
     except QuotaExhausted:
         emit(event="limit", message="Google's free limit is used up for now. Try again later.")
     except AgentError as error:
         emit(event="error", message=str(error))
+    except sqlite3.Error as error:
+        emit(event="error", message=f"The local database could not be used ({error}). Try again in a minute.")
     except DocsError as error:
         emit(event="error", message=f"No copy of the docs to search. Run hindcast fetch first. ({error})")
 

@@ -1,7 +1,11 @@
 """The rule: a search for a question asked at T sees only documentation older than T."""
+import threading
+
 import pytest
 
 from conftest import at, docs_of
+from hindcast import docs as docs_module, replay
+from hindcast.model import Answer
 from hindcast.docs import SOURCES, Docs, DocsError
 from hindcast.store import connect
 
@@ -144,3 +148,54 @@ def test_a_fresh_database_ranks_like_one_that_has_seen_other_dates(tmp_path, rep
     used.search("heron", at(150))
     assert ranked(used, "heron marsh", 50) == ranked(fresh, "heron marsh", 50)
     assert len(ranked(fresh, "heron marsh", 50)) == 2
+
+
+def test_a_replay_searches_at_the_time_of_the_question_not_now(db, repo, monkeypatch):
+    repo.commit(10, {"docs/a.md": "# A\nibis"})
+    repo.commit(100, {"docs/b.md": "# B\nibis"})
+    monkeypatch.setattr(replay, "docs_for", lambda database, name: docs_of(database, repo))
+    agent = lambda text, search: Answer(" ".join(h.path for h in search("ibis")))
+    reply = replay.answer_at(db, agent, "o/r", "q", at(50))
+    assert reply.answer.text == "docs/a.md" and reply.docs_commit == docs_of(db, repo).commit_at(at(50))
+
+
+def test_a_side_branch_commit_newer_than_mains_is_still_excluded_until_merged(db, repo):
+    repo.commit(10, {"docs/a.md": "# A\nbase"})
+    repo.git("checkout", "-q", "-b", "feature")
+    repo.commit(40, {"docs/feature.md": "# F\nokapi"})
+    repo.git("checkout", "-q", "main")
+    repo.commit(30, {"docs/main.md": "# M\nmain work"})
+    repo.git("merge", "-q", "--no-ff", "-m", "merge", "feature", second=200)
+    assert found(docs_of(db, repo), "okapi", 100) == set()
+
+
+def test_the_committer_date_decides_not_the_author_date(db, repo):
+    repo.commit(10, {"docs/a.md": "# A\nbase"})
+    repo.commit(300, {"docs/rebased.md": "# R\nbison"}, authored=20)  # written early, on the branch late
+    assert found(docs_of(db, repo), "bison", 100) == set()
+
+
+def test_two_searches_indexing_the_same_commit_at_once_both_answer(tmp_path, repo, monkeypatch):
+    repo.commit(10, {"docs/a.md": "# A\ngecko"})
+    both, real, results = threading.Barrier(2, timeout=30), docs_module.run_git, []
+
+    def run_git(git_dir, *args):
+        if args[0] == "cat-file":
+            both.wait()  # each has seen that nothing is indexed yet
+        return real(git_dir, *args)
+
+    monkeypatch.setattr(docs_module, "run_git", run_git)
+    connect(tmp_path / "shared.db").close()
+
+    def work():
+        try:
+            results.append(len(docs_of(connect(tmp_path / "shared.db"), repo).search("gecko", at(50))))
+        except Exception as error:
+            results.append(error)
+
+    threads = [threading.Thread(target=work) for _ in range(2)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    assert results == [1, 1]

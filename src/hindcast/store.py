@@ -25,7 +25,7 @@ CREATE TABLE IF NOT EXISTS ask_count (day TEXT PRIMARY KEY, n INTEGER NOT NULL);
 
 def connect(path: Path = DB_PATH) -> sqlite3.Connection:
     path.parent.mkdir(parents=True, exist_ok=True)
-    db = sqlite3.connect(path, check_same_thread=False)
+    db = sqlite3.connect(path, timeout=60, check_same_thread=False)  # wait out another writer
     db.row_factory = sqlite3.Row
     db.executescript(SCHEMA)
     return db

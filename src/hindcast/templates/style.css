@@ -73,7 +73,6 @@ summary::before { content: "+"; width: 1ch; font-weight: bold; }  /* flex hides 
 details[open] > summary::before { content: "\2212"; }
 .searches ul { font-size: .9rem; padding: 0 0 .5rem 1.2rem; }
 .columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 1rem; }
-.facts b { display: inline-block; min-width: 4.5rem; }
 .ask { border-top: 2px solid var(--ink); margin-top: 1.5rem; padding-bottom: 3rem; }
 textarea { display: block; width: 100%; margin: .3rem 0 .6rem; padding: .6rem; font: inherit; color: var(--ink);
            background: var(--sheet); border: 2px solid var(--soft); }

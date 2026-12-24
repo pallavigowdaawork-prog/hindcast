@@ -37,15 +37,15 @@ class GitHub:
         self.client = client or httpx.Client(headers=headers, timeout=30)
         self.requests_made = 0
 
-    def get(self, url: str) -> tuple[list | dict, str]:
-        """Return (json, Link header). Hits the network only for URLs not yet cached."""
-        row = self.db.execute("SELECT body, link FROM http_cache WHERE url = ?", (url,)).fetchone()
+    def get(self, url: str, fresh: bool = False) -> tuple[list | dict, str]:
+        """Return (json, Link header). Hits the network for URLs not yet cached, or when `fresh`."""
+        row = None if fresh else self.db.execute("SELECT body, link FROM http_cache WHERE url = ?", (url,)).fetchone()
         if row:
             return json.loads(row["body"]), row["link"]
         if self.requests_made:
             time.sleep(self.pause)
         response = self._request(url)
-        self.db.execute("INSERT INTO http_cache VALUES (?, ?, ?)",
+        self.db.execute("INSERT OR REPLACE INTO http_cache VALUES (?, ?, ?)",
                         (url, response.text, response.headers.get("link", "")))
         self.db.commit()
         return response.json(), response.headers.get("link", "")
@@ -77,11 +77,12 @@ def comments_url(repo: str, number: int, page: int) -> str:
 
 def fetch_questions(gh: GitHub, repo: str, since: datetime, until: datetime | None = None) -> int:
     """Store every answered discussion created in [since, until), with its accepted answer."""
-    _, link = gh.get(discussions_url(repo, 1))
+    # the lists are asked for again every time (they gain discussions and accepted answers); comments stay cached
+    _, link = gh.get(discussions_url(repo, 1), fresh=True)
     last = int(match.group(1)) if (match := LAST_PAGE.search(link)) else 1
     stored = 0
     for page in range(last, 0, -1):  # the API ignores sort, so walk backwards from the newest page
-        discussions, _ = gh.get(discussions_url(repo, page))
+        discussions, _ = gh.get(discussions_url(repo, page), fresh=page > 1)
         recent = [d for d in discussions if parse_time(d["created_at"]) >= since]
         for discussion in recent:
             if discussion["answer_html_url"] and (until is None or parse_time(discussion["created_at"]) < until):

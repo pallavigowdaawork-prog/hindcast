@@ -4,7 +4,7 @@ import json
 import sqlite3
 
 from .agents import QUESTION_CHARS
-from .labels import LABELS_DIR, answer_key, load_labelled, load_verdicts
+from .labels import LABELS_DIR, answer_key, load_labelled, load_verdicts, read_answers
 
 
 def blind_sheet(db: sqlite3.Connection) -> str:
@@ -30,19 +30,29 @@ def blind_sheet(db: sqlite3.Connection) -> str:
 
 
 def save_answers(db: sqlite3.Connection) -> str:
-    """Write every scored answer beside the verdicts: our agents' words, no question or accepted answer."""
-    lines: dict[str, list[str]] = {}
-    for question, label in sorted(load_labelled(db), key=lambda pair: (pair[0].repo, pair[0].number)):
-        rows = db.execute("SELECT agent, answer FROM result WHERE repo = ? AND number = ? ORDER BY agent",
-                          (question.repo, question.number))
-        for row in [] if label.unfindable else rows:
-            entry = {"number": question.number, "url": question.url, "agent": row["agent"],
-                     "key": answer_key(question.number, row["answer"]), "answer": row["answer"]}
-            lines.setdefault(question.repo, []).append(json.dumps(entry, ensure_ascii=False) + "\n")
-    for repo, entries in lines.items():
+    """Write every scored answer beside the verdicts: our agents' words, no question or accepted answer.
+
+    What the file already holds stays: only a run made here replaces a line, so an agent not run
+    on this machine keeps its published answers. A question no longer scored drops out."""
+    repos: dict[str, list] = {}
+    for question, label in load_labelled(db):
+        repos.setdefault(question.repo, []).extend([] if label.unfindable else [question])
+    saved = kept = 0
+    for repo, questions in repos.items():
         path = LABELS_DIR / f"{repo.replace('/', '-')}.answers.jsonl"
-        path.write_text("".join(entries), encoding="utf-8", newline="\n")
-    return f"{sum(map(len, lines.values()))} scored answers saved in {LABELS_DIR}/"
+        urls = {q.number: q.url for q in questions}
+        entries = {(e["number"], e["agent"]): e for e in (read_answers(path) if path.exists() else [])
+                   if e["number"] in urls}
+        published = set(entries)
+        for number, url in urls.items():
+            for row in db.execute("SELECT agent, answer FROM result WHERE repo = ? AND number = ?", (repo, number)):
+                entries[number, row["agent"]] = {"number": number, "url": url, "agent": row["agent"],
+                                                 "key": answer_key(number, row["answer"]), "answer": row["answer"]}
+                published.discard((number, row["agent"]))
+        lines = [json.dumps(entries[at], ensure_ascii=False) + "\n" for at in sorted(entries)]
+        path.write_text("".join(lines), encoding="utf-8", newline="\n")
+        saved, kept = saved + len(lines), kept + len(published)
+    return f"{saved} scored answers saved in {LABELS_DIR}/, {kept} of them kept from the file (not run here)"
 
 
 def _fenced(text: str) -> str:

@@ -4,11 +4,11 @@ Issues and pull requests are welcome. For anything larger than a fix, open an is
 
 ## Set up
 
-Needs Python 3.11 or newer and git.
+Needs Python 3.11 or newer and git. On Windows the second command is `.venv\Scripts\activate`.
 
 ```
 python -m venv .venv
-source .venv/bin/activate    # Windows: .venv\Scripts\activate
+source .venv/bin/activate
 pip install -e ".[dev]"
 pytest
 ```
@@ -24,7 +24,8 @@ pytest
 1. Run the agent, then write the blind sheet: `hindcast sheet > cache/sheet.md`. It shows each scored question, its
    accepted answer and every answer not judged yet, under a key, without saying who wrote it.
 2. Judge each answer against the accepted one before looking up its author.
-3. Save the judged answers with `hindcast answers`, which rewrites `labels/fastapi-fastapi.answers.jsonl`.
+3. Save the judged answers with `hindcast answers`. In `labels/fastapi-fastapi.answers.jsonl` it replaces the lines of
+   what you have run and keeps the rest.
 4. Add one line per answer to `labels/fastapi-fastapi.verdicts.yaml`, keeping the quotes around the key:
 
 ```

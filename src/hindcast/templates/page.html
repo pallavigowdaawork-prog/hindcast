@@ -61,6 +61,7 @@ hindcast run --agent baseline</pre>
       <li>{{ symbol("wrong") }} wrong</li>
       <li>{{ symbol("don't know") }} said "I don't know"</li>
       <li>{{ symbol("not judged yet") }} not judged or not scored</li>
+      {% if chart | map(attribute="stations") | sum(start=[]) | selectattr("state", "equalto", "not run") | list %}<li>{{ symbol("not run") }} not run</li>{% endif %}
       <li>{{ symbol("wrong", ["x"]) }} named a release that did not exist yet</li>
       <li><span class="station unfindable"><small>date</small></span> answer not findable then, not scored</li>
     </ul>
@@ -124,8 +125,8 @@ hindcast run --agent baseline</pre>
       <p class="fine">Judged by an AI model ({{ s.judged.judge }}), not by a person.</p>
       {% endif %}
       {% if s.future %}<p>Crossed: the answer names {{ s.future | join(", ") }}, newer than {{ s.result.docs_version }}.</p>{% endif %}
-      {% if s.label.unfindable %}<p>Not scored: {{ s.label.unfindable }}</p>{% endif %}
     {% endif %}
+    {% if s.label.unfindable %}<p>Not scored: {{ s.label.unfindable }}</p>{% endif %}
   {% else %}
     <p class="state">No labelled question number {{ asked_for }}. Pick a station on the chart.</p>
   {% endif %}
@@ -134,9 +135,9 @@ hindcast run --agent baseline</pre>
 
   <section class="ask">
     <h2>Ask it something</h2>
-    <p class="fine">{{ ask_name }} searches the docs and code as they stand in your local copy.
+    <p class="fine">{% if gemini_on %}{{ ask_name }}{% else %}A plain word search{% endif %} looks through the docs and code as they stand in your local copy.
     {% if gemini_on %}Your question is sent to Google (Gemini API, free tier) and may be used to improve its products. Do not paste anything private. {{ cap }} questions a day.
-    {% else %}No model is used and nothing leaves this machine. Set <code>GEMINI_API_KEY</code> and restart to use Gemini.{% endif %}</p>
+    {% else %}No model is used, and nothing leaves this machine. Set <code>GEMINI_API_KEY</code> and restart to use Gemini.{% endif %}</p>
     <form id="ask">
       <label for="question">Your question about FastAPI</label>
       <textarea id="question" rows="3" maxlength="2000" required></textarea>
