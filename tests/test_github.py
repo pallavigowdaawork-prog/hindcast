@@ -52,7 +52,8 @@ def test_a_rate_limit_stops_with_a_clear_message_and_a_rerun_resumes_from_the_ca
     fake.quota = 100
     before = len(fake.calls)
     assert fetch_questions(make(db, fake), "o/r", at(50)) == 2
-    assert len(fake.calls) - before == 1  # only the comment page that was never fetched
+    again = fake.calls[before:]  # both lists, and only the comment page that was never fetched
+    assert ["/comments" in c for c in again] == [False, False, True]
 
 
 def test_accepted_answer_that_is_not_among_the_comments_is_an_error(db):
@@ -74,3 +75,14 @@ def test_until_leaves_out_newer_questions_and_their_comment_requests(db):
     assert fetch_questions(make(db, fake), "o/r", at(50), until=at(105)) == 1  # only discussion 3 (second 100)
     assert [r["number"] for r in db.execute("SELECT number FROM question")] == [3]
     assert not any("/discussions/5/" in c for c in fake.calls)
+
+
+def test_a_later_fetch_finds_new_and_newly_answered_discussions(db):
+    fake = FakeGitHub()
+    assert fetch_questions(make(db, fake), "o/r", at(50)) == 2
+    fake.pages[2][1] = discussion(4, 110)  # answered since
+    fake.pages[2].append(discussion(6, 130))  # new since
+    before = len(fake.calls)
+    assert fetch_questions(make(db, fake), "o/r", at(50)) == 4
+    assert [r["number"] for r in db.execute("SELECT number FROM question ORDER BY number")] == [3, 4, 5, 6]
+    assert sum("/comments" in c for c in fake.calls[before:]) == 2  # comments already fetched stay cached

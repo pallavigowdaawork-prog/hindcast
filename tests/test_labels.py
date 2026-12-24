@@ -92,3 +92,28 @@ def test_template_boilerplate_is_removed_from_the_question_but_the_question_stay
     cleaned = clean_body(body)
     assert "First Check" not in cleaned and "Commit to Help" not in cleaned and "searched the FastAPI" not in cleaned
     assert "an unticked item stays" in cleaned and "CORS and websocket Origin." in cleaned
+
+
+def test_saving_answers_never_drops_a_published_one(db, tmp_path, monkeypatch):
+    (tmp_path / "labels").mkdir()
+    labels = tmp_path / "labels" / "o-r.yaml"
+    labels.write_text("repo: o/r\nlabels:\n  - discussion: 7\n  - discussion: 8\n", encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    agents = ("baseline", "gemini-x", "gemini-y")
+    for number in (7, 8):
+        store_question(db, number)
+        for agent in agents:
+            db.execute("INSERT INTO result VALUES ('o/r', ?, ?, ?, 0, '[]', 'c', '0.1.0', 1, 0, '[]', 0)",
+                       (agent, number, f"{agent} {number}"))
+    save_answers(db)
+    published = load_answers()
+
+    db.execute("DELETE FROM result WHERE agent != 'baseline'")  # a machine that only ran the baseline
+    db.execute("UPDATE result SET answer = 'changed' WHERE number = 7")
+    assert "4 of them kept" in save_answers(db)
+    assert load_answers() == published | {("baseline", 7): "changed"}
+
+    labels.write_text("repo: o/r\nlabels:\n  - discussion: 7\n  - discussion: 8\n    unfindable: later\n",
+                      encoding="utf-8")
+    save_answers(db)
+    assert sorted(load_answers()) == [(agent, 7) for agent in agents]

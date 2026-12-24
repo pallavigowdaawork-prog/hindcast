@@ -31,10 +31,10 @@ class Station:
 
     @property
     def state(self) -> str:
-        if self.result is None:
-            return "not run"
         if self.label.unfindable:
             return "not scored"
+        if self.result is None:
+            return "not run"
         return SHOWN[self.verdict] if self.verdict else "not judged yet"
 
 

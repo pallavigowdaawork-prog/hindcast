@@ -75,16 +75,17 @@ def load_verdicts(labels_dir: Path = LABELS_DIR) -> dict[str, Verdict]:
 
 def load_answers(labels_dir: Path = LABELS_DIR) -> dict[tuple[str, int], str]:
     """The saved answers, by (agent, question number): the ones the published figures are about."""
-    answers: dict[tuple[str, int], str] = {}
-    for path in sorted(labels_dir.glob("*.answers.jsonl")):
-        for line in path.read_text(encoding="utf-8").split("\n"):  # an answer may hold other line breaks
-            if not line:
-                continue
-            entry = json.loads(line)
-            if entry["key"] != answer_key(entry["number"], entry["answer"]):
-                raise LabelError(f"{path.name}: {entry['key']}: the answer was changed after its key was made")
-            answers[entry["agent"], entry["number"]] = entry["answer"]
-    return answers
+    return {(e["agent"], e["number"]): e["answer"]
+            for path in sorted(labels_dir.glob("*.answers.jsonl")) for e in read_answers(path)}
+
+
+def read_answers(path: Path) -> list[dict]:
+    """The entries of one answers file, each checked against its key."""
+    entries = [json.loads(line) for line in path.read_text(encoding="utf-8").split("\n") if line]  # not splitlines
+    for entry in entries:
+        if entry["key"] != answer_key(entry["number"], entry["answer"]):
+            raise LabelError(f"{path.name}: {entry['key']}: the answer was changed after its key was made")
+    return entries
 
 
 def future_releases(text: str, version_then: str | None) -> list[str]:

@@ -1,5 +1,5 @@
-name: Wrong label or grade
-description: A question's required facts are wrong, or an answer was graded wrongly
+name: Wrong label or verdict
+description: A question is wrongly scored or left unscored, or an answer was judged wrongly
 labels: [label]
 body:
   - type: input
@@ -13,7 +13,7 @@ body:
     id: problem
     attributes:
       label: What is wrong
-      description: Which fact or grade, and what it should be
+      description: Which label or verdict, and what it should be
     validations:
       required: true
   - type: textarea

@@ -15,7 +15,13 @@ function show(event) {
     add("p", `Searched "${event.query}": ${event.found.length} passages`).title = event.found.join("\n");
   } else if (event.event === "answer") {
     add("pre", event.text);
-    add("p", `Sources: ${event.sources.join("; ") || "none cited"}. Docs at commit ${event.commit}.`);
+    if (event.closest) {
+      const line = add("p", "Closest page found, not an answer: ");
+      add("a", event.closest.source, line).href = event.closest.url;
+      add("p", `Docs at commit ${event.commit}.`);
+    } else {
+      add("p", `Sources: ${event.sources.join("; ") || "none cited"}. Docs at commit ${event.commit}.`);
+    }
   } else {
     add("p", event.message).className = "state";
   }

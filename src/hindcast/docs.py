@@ -4,9 +4,13 @@ THE RULE: for a question asked at T, search sees only the commits of the default
 branch's first-parent history that, together with every commit before them on that
 line, are strictly older than T. `Docs.commit_at` is the only place that decides
 this, and `Docs.search` is the only way to read documentation or source code; both
-are keyed by that commit, so nothing written after T can reach an agent. The
-ranking too: each commit is searched in an index of its own, because BM25 counts
-words over the whole table it ranks.
+are keyed by that commit. The ranking too: each commit is searched in an index of
+its own, because BM25 counts words over the whole table it ranks.
+
+The rule goes by committer dates, which say when a commit was made, not when it
+reached the branch. So work dated before T but pushed to the default branch after
+T (a later fast-forward or merge, or a slow clock) is visible. And a clock set
+ahead hides documentation that was there.
 """
 import re
 import sqlite3
@@ -144,14 +148,23 @@ class Docs:
                  if any(path.startswith(prefix) and path.endswith(suffix) for prefix, suffix in self.sources)]
         if not files:
             raise DocsError(f"nothing under {[p for p, _ in self.sources]} at commit {commit[:10]} in {self.git_dir}")
-        known = {r[0] for r in self.db.execute("SELECT blob FROM chunked")}
-        for blob, path in {b: p for p, b in files if b not in known}.items():
-            text = run_git(self.git_dir, "cat-file", "blob", blob).decode("utf-8", errors="replace")
+        # read everything from git before writing, so the database is locked for the writing only
+        known = self._chunked()
+        texts = {blob: (path, run_git(self.git_dir, "cat-file", "blob", blob).decode("utf-8", errors="replace"))
+                 for blob, path in {b: p for p, b in files if b not in known}.items()}
+        self.db.execute("BEGIN IMMEDIATE")  # one writer at a time; another may have indexed some of this meanwhile
+        known = self._chunked()
+        for blob, (path, text) in texts.items():
+            if blob in known:
+                continue
             self.db.executemany("INSERT INTO chunk (blob, heading, text, title, raw) VALUES (?, ?, ?, ?, ?)",
                                 [(blob, " ".join(words(h)), " ".join(words(t)), h, t) for h, t in split_sections(path, text)])
             self.db.execute("INSERT INTO chunked VALUES (?)", (blob,))
-        self.db.executemany("INSERT INTO tree_file VALUES (?, ?, ?)", [(commit, p, b) for p, b in files])
+        self.db.executemany("INSERT OR IGNORE INTO tree_file VALUES (?, ?, ?)", [(commit, p, b) for p, b in files])
         self.db.commit()
+
+    def _chunked(self) -> set[str]:
+        return {r[0] for r in self.db.execute("SELECT blob FROM chunked")}
 
 
 def _parse_tree(listing: bytes):
