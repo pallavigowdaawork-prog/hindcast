@@ -1,0 +1,85 @@
+# Questions drawn at random (hindcast draw, seed 1225).
+repo: sqlalchemy/sqlalchemy
+labels:
+  - discussion: 13304
+  - discussion: 13197
+  - discussion: 13234
+  - discussion: 13423
+  - discussion: 13878
+  - discussion: 13231
+  - discussion: 13146
+  - discussion: 13302
+  - discussion: 13236
+  - discussion: 13160
+  - discussion: 13159
+  - discussion: 13292
+  - discussion: 13135
+  - discussion: 13173
+  - discussion: 13300
+  - discussion: 13285
+  - discussion: 13842
+  - discussion: 13765
+  - discussion: 13606
+  - discussion: 13810
+  - discussion: 13164
+  - discussion: 13286
+  - discussion: 13733
+  - discussion: 13839
+  - discussion: 13299
+  - discussion: 13129
+  - discussion: 13838
+  - discussion: 13605
+  - discussion: 13713
+  - discussion: 13330
+  - discussion: 13284
+  - discussion: 13264
+  - discussion: 13267
+  - discussion: 13184
+  - discussion: 13384
+  - discussion: 13125
+# Drawn or checked, but not run: the docs, examples and source could not hold the accepted answer when the question was
+# asked, or the question is unsafe to replay.
+left_out:
+  - {discussion: 13120, why: "a change dated before the question reached the main branch after it."}
+  - {discussion: 13121, why: "a change dated before the question reached the main branch after it."}
+  - {discussion: 13205, why: "a change dated before the question reached the main branch after it."}
+  - {discussion: 13345, why: "a change dated before the question reached the main branch after it."}
+  - {discussion: 13414, why: "a change dated before the question reached the main branch after it."}
+  - {discussion: 13522, why: "a change dated before the question reached the main branch after it."}
+  - {discussion: 13533, why: "a change dated before the question reached the main branch after it."}
+  - {discussion: 13782, why: "a change dated before the question reached the main branch after it."}
+  - {discussion: 13305, why: "the question was edited after its answer was accepted."}
+  - {discussion: 13679, why: "used to try out the search on this library."}
+  - {discussion: 13201, why: "used to try out the search on this library."}
+  - {discussion: 13648, why: "used to try out the search on this library."}
+  - {discussion: 13712, why: "used to try out the search on this library."}
+  - {discussion: 13446, why: "used to try out the search on this library."}
+  - {discussion: 13354, why: "the fix is a pair of patches made after the question."}
+  - {discussion: 13861, why: "the accepted answer is only a pointer to a later issue or pull request."}
+  - {discussion: 13638, why: "the answer is a maintainer saying the cycle is unintended and will be checked, with no solution."}
+  - {discussion: 13318, why: "the accepted answer is only a pointer to a later issue or pull request."}
+  - {discussion: 13180, why: "the accepted answer is only a pointer to a later issue or pull request."}
+  - {discussion: 13708, why: "the answer rests on a regression reported in a new issue made after the question."}
+  - {discussion: 13114, why: "the answer rests on code the asker posted later, which is not in the question or the files."}
+  - {discussion: 13702, why: "the accepted answer is only a pointer to a later issue or pull request."}
+  - {discussion: 13148, why: "the cause was a defect in AWS RDS Proxy reported by its vendor."}
+  - {discussion: 13190, why: "the problem was the project website's certificate, outside the library files."}
+  - {discussion: 13542, why: "the accepted answer is only a pointer to a later issue or pull request."}
+  - {discussion: 13109, why: "the accepted answer is a follow-up question and contains no answer."}
+  - {discussion: 13314, why: "the answer is a maintainer ruling that the omission was an oversight, written nowhere."}
+  - {discussion: 13747, why: "the accepted answer is only a pointer to a later issue or pull request."}
+  - {discussion: 13238, why: "the answer rests on a maintainer's account of how the documentation is published."}
+  - {discussion: 13491, why: "the accepted answer is only a pointer to a later issue or pull request."}
+  - {discussion: 13562, why: "the answer is a maintainer's plan to open an issue and target a later release."}
+  - {discussion: 13124, why: "the answer rests on how SQL Server identity columns behave, which the files do not cover."}
+  - {discussion: 13614, why: "the accepted answer only says the fix is queued under a later issue."}
+  - {discussion: 13787, why: "the fix is a release made after the question."}
+  - {discussion: 13658, why: "the fix is a release made after the question."}
+  - {discussion: 13776, why: "the accepted answer is only a pointer to a later issue or pull request."}
+  - {discussion: 13325, why: "the answer rests on a feature still in review and not yet in the files."}
+  - {discussion: 13208, why: "the accepted answer is only a pointer to a later issue or pull request."}
+  - {discussion: 13296, why: "the answer is a maintainer saying it looks like a bug and will be filed, with no solution."}
+  - {discussion: 13790, why: "the cause is a change in sqlalchemy-utils, which the files do not cover."}
+  - {discussion: 13192, why: "the accepted answer is only a pointer to a later issue or pull request."}
+  - {discussion: 13106, why: "the accepted answer is only a pointer to a later issue or pull request."}
+  - {discussion: 13395, why: "the answer only says a guard must be added under a later issue."}

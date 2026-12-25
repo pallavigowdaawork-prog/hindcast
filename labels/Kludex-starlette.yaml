@@ -1,0 +1,33 @@
+# Questions drawn at random (hindcast draw, seed 1225).
+repo: Kludex/starlette
+labels:
+  - discussion: 3174
+  - discussion: 3356
+  - discussion: 3363
+  - discussion: 3328
+  - discussion: 3551
+  - discussion: 3819
+  - discussion: 3818
+  - discussion: 3267
+  - discussion: 3527
+  - discussion: 3207
+  - discussion: 3197
+  - discussion: 3366
+# Drawn or checked, but not run: the docs, examples and source could not hold the accepted answer when the question was
+# asked, or the question is unsafe to replay.
+left_out:
+  - {discussion: 3384, why: "the question was edited after its answer was accepted."}
+  - {discussion: 3159, why: "the accepted answer only reports that the change was not easy and gives no solution."}
+  - {discussion: 3708, why: "the accepted answer is a maintainer approving a proposed change, a ruling written nowhere."}
+  - {discussion: 3302, why: "the answer is a maintainer saying the choice was an oversight, which is written nowhere."}
+  - {discussion: 3320, why: "the answer is a maintainer being open to adding a new extra, a plan written nowhere."}
+  - {discussion: 3290, why: "the accepted answer is only a pointer to a pull request."}
+  - {discussion: 3369, why: "the accepted answer only asks a follow-up question and invites a pull request."}
+  - {discussion: 3128, why: "the answer is a maintainer's preference on a proposal, written nowhere."}
+  - {discussion: 3131, why: "the accepted answer is only an offer to try and contains no answer."}
+  - {discussion: 3800, why: "the accepted answer is only a pointer to a later issue or pull request."}
+  - {discussion: 3433, why: "the accepted answer only gives a go-ahead and contains no answer."}
+  - {discussion: 3796, why: "the cause is a defect in Hypercorn, which the files do not cover."}
+  - {discussion: 3321, why: "the fix is a release made after the question."}
+  - {discussion: 3669, why: "the fix is a pull request made after the question."}
+  - {discussion: 3347, why: "the answer is a maintainer ruling on patching old versions, written nowhere."}

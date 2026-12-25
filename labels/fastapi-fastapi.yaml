@@ -31,3 +31,60 @@ labels:
   - discussion: 15328
   - discussion: 15353
     unfindable: "the fix is a parameter FastAPI added months later."
+  # drawn at random: hindcast draw, seed 1225
+  - discussion: 15701
+  - discussion: 15498
+  - discussion: 15768
+  - discussion: 14936
+  - discussion: 15989
+  - discussion: 16344
+  - discussion: 14967
+  - discussion: 16085
+  - discussion: 16593
+  - discussion: 15791
+  - discussion: 15707
+  - discussion: 14907
+  - discussion: 16956
+  - discussion: 15264
+  - discussion: 15289
+  - discussion: 15648
+  - discussion: 15593
+  - discussion: 15147
+  - discussion: 16486
+  - discussion: 16297
+  - discussion: 16124
+  - discussion: 16404
+  - discussion: 15211
+# Drawn or checked, but not run: the docs, examples and source could not hold the accepted answer when the question was
+# asked, or the question is unsafe to replay.
+left_out:
+  - {discussion: 14861, why: "a change dated before the question reached the main branch after it."}
+  - {discussion: 14975, why: "the question was edited after its answer was accepted."}
+  - {discussion: 16460, why: "the fix is a release made after the question."}
+  - {discussion: 16466, why: "the fix is a release made after the question."}
+  - {discussion: 16395, why: "the answer is a maintainer ruling on what is officially supported, written nowhere."}
+  - {discussion: 15637, why: "the accepted answer is only a pointer to another discussion and pull request."}
+  - {discussion: 15819, why: "the cause was an alpha Python build in the asker's own environment."}
+  - {discussion: 15089, why: "the accepted answer is only a pointer to a pull request with the fix."}
+  - {discussion: 16786, why: "the answer only says the problem was added to an internal task list."}
+  - {discussion: 16247, why: "the fix is a release made after the question."}
+  - {discussion: 15044, why: "the accepted answer is only a pointer to another discussion."}
+  - {discussion: 16213, why: "the fix is a release made after the question."}
+  - {discussion: 16473, why: "the fix is a release made after the question."}
+  - {discussion: 16034, why: "the answer rests on how pydantic and freezegun interact, which the files do not cover."}
+  - {discussion: 15547, why: "the answer is a maintainer ruling on what is officially supported, written nowhere."}
+  - {discussion: 16382, why: "the answer only says the problem was added to an internal task list."}
+  - {discussion: 15204, why: "the answer is a maintainer ruling on what is public api, written nowhere."}
+  - {discussion: 14821, why: "the accepted answer is only a pointer to another discussion."}
+  - {discussion: 16214, why: "the accepted answer is only a pointer to another discussion."}
+  - {discussion: 16686, why: "the fix is a release made after the question."}
+  - {discussion: 14811, why: "the accepted answer is only a pointer to a later issue or pull request."}
+  - {discussion: 16858, why: "the answer only says the problem is tracked in another pull request and internally."}
+  - {discussion: 15494, why: "the accepted answer replies to an earlier exchange and does not answer the question."}
+  - {discussion: 15330, why: "the solution was a setting in the asker's FastAPI Cloud dashboard."}
+  - {discussion: 16140, why: "the cause is a size limit in an external coverage service."}
+  - {discussion: 16339, why: "the fix is a release made after the question."}
+  - {discussion: 15782, why: "the answer relies on a function added by a later pull request."}
+  - {discussion: 14852, why: "the fix is a pull request made after the question."}
+  - {discussion: 15278, why: "the cause and fix are in fastapi-cloud-cli, another tool."}
+  - {discussion: 16331, why: "the answer is a maintainer ruling on what is officially supported, written nowhere."}

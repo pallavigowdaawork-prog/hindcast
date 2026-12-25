@@ -1,0 +1,36 @@
+- {key: "959cff1ee0", verdict: wrong, reason: "Calls it a known limitation needing type: ignore, which the person already has, while the accepted answer shows the pattern type checks cleanly on current versions.", judge: "Claude Opus 5.6"}
+- {key: "c194fa60b3", verdict: partial, reason: "Upgrading fastapi, starlette and mypy fits the accepted finding that current versions pass, but it is one guess among several and its advice to annotate app as FastAPI can itself cause a mypy conflict.", judge: "Claude Opus 5.6"}
+- {key: "cf79ec624e", verdict: dont_know, reason: "Only says it does not know.", judge: "Claude Opus 5.6"}
+- {key: "7ec5a0ce74", verdict: partial, reason: "Right cause and proxy headers direction, but it omits forwarded-allow-ips; Uvicorn trusts only 127.0.0.1 by default, so the loop would remain behind Azure ingress.", judge: "Claude Opus 5.6"}
+- {key: "8b823ea603", verdict: dont_know, reason: "Only says it does not know.", judge: "Claude Opus 5.6"}
+- {key: "a6d4ae7d32", verdict: solved, reason: "Gives proxy_headers=True with forwarded_allow_ips set to * in the code and notes that setting, the accepted fix, though the CLI line alone omits it.", judge: "Claude Opus 5.6"}
+- {key: "7acf525b94", verdict: dont_know, reason: "Only says it does not know.", judge: "Claude Opus 5.6"}
+- {key: "9fdad27019", verdict: solved, reason: "Explains that form() consumes the stream while body() caches it for reuse, and advises keeping the body() call or re-injecting the body, as the accepted answer does.", judge: "Claude Opus 5.6"}
+- {key: "b9517142c5", verdict: solved, reason: "Explains that form() consumes the stream, that body() caches it, and that middleware must replay the body for the app below.", judge: "Claude Opus 5.6"}
+- {key: "2505815d41", verdict: solved, reason: "Shows that the root_path sent by Hypercorn does not match the path, so stripping fails, and says to fix the server's root_path, the actual cause.", judge: "Claude Opus 5.6"}
+- {key: "84c0bb208e", verdict: wrong, reason: "Documentation of StaticFiles with the same example the person already uses; nothing on root_path.", judge: "Claude Opus 5.6"}
+- {key: "860b1ee8fc", verdict: partial, reason: "Points to a misconfigured root_path in Hypercorn, but gets the mechanism wrong (the prefix is not stripped here) and sends the person to working directories, proxy headers and absolute paths that do not help.", judge: "Claude Opus 5.6"}
+- {key: "5d7784f995", verdict: wrong, reason: "Claims a custom ASGI server or adapter is required; an asyncio-compatible loop needs no change in Starlette and can already be used.", judge: "Claude Opus 5.6"}
+- {key: "81498547cd", verdict: partial, reason: "Right that Starlette should work on a compatible asyncio loop, but the setup is guessed: it leads with an event loop policy, which recent Uvicorn does not follow, and gives no concrete Uvicorn loop setting.", judge: "Claude Opus 5.6"}
+- {key: "bddfd81d35", verdict: dont_know, reason: "Says only that it does not know.", judge: "Claude Opus 5.6"}
+- {key: "51a8e358a3", verdict: dont_know, reason: "Says only that it does not know.", judge: "Claude Opus 5.6"}
+- {key: "6714c5ad56", verdict: solved, reason: "Gives httpx AsyncClient with ASGITransport and asyncio.gather, the accepted solution.", judge: "Claude Opus 5.6"}
+- {key: "e49a957e4d", verdict: solved, reason: "Gives AsyncClient with ASGITransport and gather and explains why TestClient does not fit; the missing asyncio import is trivial.", judge: "Claude Opus 5.6"}
+- {key: "050b5e383e", verdict: dont_know, reason: "Says only that it does not know.", judge: "Claude Opus 5.6"}
+- {key: "1f3e8dcc49", verdict: partial, reason: "The helper function is the accepted workaround, but it endorses adding __eq__ and a PR without mentioning that this makes the exceptions unhashable or departs from identity semantics.", judge: "Claude Opus 5.6"}
+- {key: "7c3bec4b85", verdict: solved, reason: "Notes these are signals rather than data objects, gives a correct test helper, prefers explicit fields to vars() and warns about __hash__, covering the accepted points.", judge: "Claude Opus 5.6"}
+- {key: "0189a2bccd", verdict: solved, reason: "Confirms the gap and gives a correct subclass that returns a match for the wildcard.", judge: "Claude Opus 5.6"}
+- {key: "24213c1148", verdict: solved, reason: "Confirms the gap, gives a working subclass override and says a PR with this logic is the right long-term fix.", judge: "Claude Opus 5.6"}
+- {key: "6b6cb9b08d", verdict: dont_know, reason: "Says only that it does not know.", judge: "Claude Opus 5.6"}
+- {key: "87fedc1ccf", verdict: wrong, reason: "Raw source that happens to contain the corrected line, with no statement that the problem is fixed, where, or what to do.", judge: "Claude Opus 5.6"}
+- {key: "b4a54ceb08", verdict: solved, reason: "Says newer Starlette fixes it and to upgrade, and gives a pytest ignore filter that gets past the error if no fixed release is available.", judge: "Claude Opus 5.6"}
+- {key: "df85aad713", verdict: solved, reason: "Identifies the Starlette alias use and says to upgrade or pin anyio below 4.15; the pin works even before a fixed release.", judge: "Claude Opus 5.6"}
+- {key: "066afafaea", verdict: solved, reason: "Says a runtime check is unlikely to be accepted and that mypy or pyright catches this, as the accepted answer does; the version number and which argument is the dict are wrong but do not change that.", judge: "Claude Opus 5.6"}
+- {key: "8ba15a2140", verdict: wrong, reason: "Calls the check a great suggestion and tells the person to open a PR, the opposite of the maintainer's answer, and never mentions type checkers.", judge: "Claude Opus 5.6"}
+- {key: "d61df52e9b", verdict: wrong, reason: "Documentation on context processors; nothing on validating the request argument or the changed signature.", judge: "Claude Opus 5.6"}
+- {key: "188fcdd9e5", verdict: dont_know, reason: "It only says that it does not know.", judge: "Claude Opus 5.6"}
+- {key: "8ca41365c8", verdict: partial, reason: "Rightly says an exception skips the task and mentions a custom response class with try/finally, but its main advice and code use the route handler, where the code cleans up nothing; it also misses the disconnect case where the task runs.", judge: "Claude Opus 5.6"}
+- {key: "c51f6a6cc3", verdict: partial, reason: "Rightly says the task is skipped on a send error, but the recommended try/finally in the endpoint cleans up nothing, and importing FileResponse from fastapi fails.", judge: "Claude Opus 5.6"}
+- {key: "163dd9448b", verdict: solved, reason: "Confirms the request-scoped dependency is the right way and gives a working background task alternative.", judge: "Claude Opus 5.6"}
+- {key: "95619cd297", verdict: wrong, reason: "Only a block of import lines; no answer.", judge: "Claude Opus 5.6"}
+- {key: "cf69a580cb", verdict: solved, reason: "Confirms the dependency is the idiomatic way and gives a working BackgroundTask that cleans up the temporary directory.", judge: "Claude Opus 5.6"}

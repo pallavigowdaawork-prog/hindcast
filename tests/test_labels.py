@@ -6,7 +6,7 @@ import yaml
 
 from hindcast.chart import station
 from hindcast.labels import (Label, LabelError, Verdict, answer_key, draw, future_releases, load_answers,
-                             load_labelled, load_verdicts)
+                             load_labelled, load_verdicts, slug)
 from hindcast.model import Question, parse_time
 from hindcast.sheet import blind_sheet, save_answers
 
@@ -84,12 +84,14 @@ def test_the_blind_sheet_names_no_agent_and_shows_each_scored_answer_once(db, tm
         load_answers()
 
 
-def test_the_published_answers_are_one_per_agent_for_every_scored_question():
+def test_the_published_answers_are_one_per_agent_for_every_scored_question_and_all_judged():
     labels = Path(__file__).parents[1] / "labels"
-    entries = yaml.safe_load((labels / "fastapi-fastapi.yaml").read_text(encoding="utf-8"))["labels"]
-    scored = {e["discussion"] for e in entries if not e.get("unfindable")}
+    files = [yaml.safe_load(p.read_text(encoding="utf-8")) for p in labels.glob("*.yaml") if ".verdicts" not in p.name]
+    scored = {(slug(f["repo"]), e["discussion"]) for f in files for e in f["labels"] if not e.get("unfindable")}
     agents = ("baseline", "gemini-3.1-flash-lite", "gemini-3.5-flash-lite")
-    assert set(load_answers(labels)) == {("fastapi-fastapi", agent, number) for agent in agents for number in scored}
+    answers = load_answers(labels)
+    assert set(answers) == {(repo, agent, number) for agent in agents for repo, number in scored}
+    assert {(repo, answer_key(number, text)) for (repo, _, number), text in answers.items()} == set(load_verdicts(labels))
 
 
 def test_template_boilerplate_is_removed_from_the_question_but_the_question_stays():
