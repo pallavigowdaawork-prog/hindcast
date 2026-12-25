@@ -1,7 +1,7 @@
 /* Printed synoptic chart: pale paper, fine blue isobars, black station symbols, red and blue fronts. */
-@font-face { font-family: Overpass; src: url(/fonts/overpass-latin-400-normal.woff2) format("woff2"); font-display: swap; }
-@font-face { font-family: Overpass; font-weight: 700; src: url(/fonts/overpass-latin-700-normal.woff2) format("woff2"); font-display: swap; }
-@font-face { font-family: "Overpass Mono"; src: url(/fonts/overpass-mono-latin-400-normal.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: Overpass; src: url(fonts/overpass-latin-400-normal.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: Overpass; font-weight: 700; src: url(fonts/overpass-latin-700-normal.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: "Overpass Mono"; src: url(fonts/overpass-mono-latin-400-normal.woff2) format("woff2"); font-display: swap; }
 :root {
   --paper: #eef2ec; --sheet: #f8faf6; --ink: #15202b; --soft: #4a5866; --iso: #9bbbd6;
   --cold: #0b56b8; --warm: #c1272d; --link: #0b4f9c;
@@ -68,12 +68,15 @@ a.station:hover { border-color: var(--iso); }
   background: none; color: var(--ink); font: inherit; text-decoration: none; cursor: pointer; }
 .detail nav a[aria-current], button { background: var(--ink); color: var(--paper); }
 button:disabled { opacity: .5; cursor: wait; }
+.out { display: flex; flex-wrap: wrap; gap: 0 1.5rem; margin: .3rem 0; }
+.out a { display: inline-flex; align-items: center; min-height: 44px; }
 summary { min-height: 44px; display: flex; align-items: center; gap: .5rem; cursor: pointer; }
 summary::before { content: "+"; width: 1ch; font-weight: bold; }  /* flex hides the browser's own marker */
 details[open] > summary::before { content: "\2212"; }
 .searches ul { font-size: .9rem; padding: 0 0 .5rem 1.2rem; }
 .columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 1rem; }
 .ask { border-top: 2px solid var(--ink); margin-top: 1.5rem; padding-bottom: 3rem; }
+p.ask { padding-top: .8rem; }
 textarea { display: block; width: 100%; margin: .3rem 0 .6rem; padding: .6rem; font: inherit; color: var(--ink);
            background: var(--sheet); border: 2px solid var(--soft); }
 

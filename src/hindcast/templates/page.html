@@ -3,12 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+{% if hosted and not index %}
+<title>{{ detail.station.question.title }} ({{ detail.name }}) - hindcast</title>
+<meta name="description" content="{{ detail.name }} on a real FastAPI question, searching only what existed that day: {{ detail.station.state }}. {{ detail.station.question.title }}">
+{% else %}
 <title>hindcast: would the AI have answered this?</title>
+{% if hosted %}<meta name="description" content="Real FastAPI questions replayed to an AI that could only search the docs and code as they stood that day, each scored answer judged by an AI model.">{% endif %}
+{% endif %}
 <style>{% include "style.css" %}</style>
 </head>
 <body>
 {% if not problem %}<a class="skip" href="#detail">Skip to the selected question</a>{% endif %}
-<a class="skip" href="#question">Skip to the ask box</a>
+{% if not hosted %}<a class="skip" href="#question">Skip to the ask box</a>{% endif %}
 {% macro symbol(state, future=[]) -%}
 <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
 {%- if state == "not run" %}<circle cx="12" cy="12" r="2.5" class="ink"/>
@@ -20,6 +26,14 @@
 {%- if future %}<path d="M3 3l18 18M21 3L3 21" class="cross"/>{% endif -%}
 </svg>
 {%- endmacro %}
+{% macro why(s) %}
+      {% if s.judged %}
+      <h3>Why "{{ s.state }}"</h3>
+      <p>{{ s.judged.reason }}</p>
+      <p class="fine">Judged by an AI model ({{ s.judged.judge }}), not by a person.</p>
+      {% endif %}
+      {% if s.future %}<p>Crossed: the answer names {{ s.future | join(", ") }}, newer than {{ s.result.docs_version }}.</p>{% endif %}
+{% endmacro %}
 {% macro counts(tally) -%}
 {% if tally.judged %}{% for name, n in tally.counts %}<span>{{ name }} <b>{{ n }}</b></span>{% endfor %}<span>of <b>{{ tally.judged }}</b></span>
 {%- else %}<span>no verdicts yet</span>{% endif %}
@@ -77,7 +91,7 @@ hindcast run --agent baseline</pre>
           {% if band.released %}<h3>{{ "Asked before release: may have seen it in training" if loop.index0 == 0 else "Asked after release: cannot have seen it" }}</h3>{% endif %}
           <ol>
           {% for s in side.stations %}
-            <li><a class="station{% if s.label.unfindable %} unfindable{% endif %}" href="?q={{ s.question.number }}&amp;agent={{ band.agent }}#detail"
+            <li><a class="station{% if s.label.unfindable %} unfindable{% endif %}" href="{{ link(s.question.number, band.agent) }}"
                    {% if detail and detail.station.question.number == s.question.number and agent == band.agent %}aria-current="true"{% endif %}
                    title="{{ s.question.title }}"
                    aria-label="{{ s.question.asked_at.strftime('%d %b') }}, {{ s.state }}{% if s.future %}, names a future release{% endif %}: {{ s.question.title }}">
@@ -100,9 +114,14 @@ hindcast run --agent baseline</pre>
     <p class="fine">Asked {{ s.question.asked_at.strftime("%d %b %Y, %H:%M") }} UTC
       {%- if s.result and s.result.docs_commit %}; {{ detail.name }} saw commit <code>{{ s.result.docs_commit[:10] }}</code>{% if s.result.docs_version %} (FastAPI {{ s.result.docs_version }}){% endif %}{% endif %}</p>
     <nav aria-label="Agent">
-      {% for band in chart %}<a href="?q={{ s.question.number }}&amp;agent={{ band.agent }}#detail" {% if band.agent == agent %}aria-current="true"{% endif %}>{{ band.name }}</a>{% endfor %}
+      {% for band in chart %}<a href="{{ link(s.question.number, band.agent) }}" {% if band.agent == agent %}aria-current="true"{% endif %}>{{ band.name }}</a>{% endfor %}
     </nav>
+    {% if hosted %}
+    <p class="out"><a href="{{ s.question.url }}">Read the question on GitHub</a> <a href="{{ detail.real_url }}">Read the accepted answer on GitHub</a></p>
+    <p class="fine">Links, not copies: those two posts belong to the people who wrote them.</p>
+    {% else %}
     <details><summary>The question as asked</summary><pre>{{ detail.body }}</pre></details>
+    {% endif %}
     {% if not s.result %}
       <p class="state">{{ detail.name }} has not answered this one. <code>hindcast run --agent {{ agent }}</code> picks up where the last run stopped.</p>
     {% else %}
@@ -110,29 +129,31 @@ hindcast run --agent baseline</pre>
       {% if detail.searches is none %}<p>This answer was saved in the repository, not run here, so there is no search log.</p>{% else %}
       <ol class="searches">
       {% for search in detail.searches %}
-        <li><details><summary><span><q>{{ search.query }}</q>: {{ search.found | length }} passages</span></summary>
+        <li><details><summary><span>{% if hosted and agent == "baseline" %}The title and opening words of the question{% else %}<q>{{ search.query }}</q>{% endif %}: {{ search.found | length }} passages</span></summary>
           <ul>{% for source in search.found %}<li>{{ source }}</li>{% else %}<li>nothing found</li>{% endfor %}</ul></details></li>
       {% else %}<li>It answered without searching.</li>{% endfor %}
       </ol>
       {% endif %}
       <div class="columns">
         <div><h3>Its answer: {{ s.state }}</h3><pre>{{ s.result.answer }}</pre></div>
+        {% if hosted %}
+        <div>{{ why(s) }}{% if s.label.unfindable %}<p>Not scored: {{ s.label.unfindable }}</p>{% endif %}</div>
+        {% else %}
         <div><h3>The <a href="{{ detail.real_url }}">accepted answer</a></h3><pre>{{ detail.real }}</pre></div>
+        {% endif %}
       </div>
-      {% if s.judged %}
-      <h3>Why "{{ s.state }}"</h3>
-      <p>{{ s.judged.reason }}</p>
-      <p class="fine">Judged by an AI model ({{ s.judged.judge }}), not by a person.</p>
-      {% endif %}
-      {% if s.future %}<p>Crossed: the answer names {{ s.future | join(", ") }}, newer than {{ s.result.docs_version }}.</p>{% endif %}
+      {% if not hosted %}{{ why(s) }}{% endif %}
     {% endif %}
-    {% if s.label.unfindable %}<p>Not scored: {{ s.label.unfindable }}</p>{% endif %}
+    {% if s.label.unfindable and not hosted %}<p>Not scored: {{ s.label.unfindable }}</p>{% endif %}
   {% else %}
     <p class="state">No labelled question number {{ asked_for }}. Pick a station on the chart.</p>
   {% endif %}
   </section>
 {% endif %}
 
+{% if hosted %}
+  <p class="ask">This is a recording of saved runs. To ask your own question, <a href="https://github.com/pallavigowdaawork-prog/hindcast#run-it">run it locally</a>.</p>
+{% else %}
   <section class="ask">
     <h2>Ask it something</h2>
     <p class="fine">{% if gemini_on %}{{ ask_name }}{% else %}A plain word search{% endif %} looks through the docs and code as they stand in your local copy.
@@ -146,7 +167,8 @@ hindcast run --agent baseline</pre>
     <noscript><p class="state">The ask box needs JavaScript. The chart does not.</p></noscript>
     <div id="reply" aria-live="polite"></div>
   </section>
+{% endif %}
 </main>
-<script>{% include "ask.js" %}</script>
+{% if not hosted %}<script>{% include "ask.js" %}</script>{% endif %}
 </body>
 </html>

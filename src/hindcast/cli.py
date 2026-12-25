@@ -1,6 +1,7 @@
 import argparse
 import sys
 from datetime import datetime, timezone
+from pathlib import Path
 
 import uvicorn
 
@@ -27,9 +28,12 @@ def main(argv: list[str] | None = None) -> int:
     commands.add_parser("sheet", help="write the blind sheet of answers not judged yet to standard output")
     commands.add_parser("answers", help="save the scored answers in labels/, next to the verdicts")
     commands.add_parser("serve", help=f"the chart on http://127.0.0.1:{PORT}")
+    export = commands.add_parser("export", help="write the results page as plain files, for a static host")
+    export.add_argument("folder", type=Path, help="empty, or an earlier export")
     args = parser.parse_args(argv)
     try:
-        return {"fetch": do_fetch, "run": do_run, "sheet": do_sheet, "answers": do_answers, "serve": do_serve}[args.command](args)
+        return {"fetch": do_fetch, "run": do_run, "sheet": do_sheet, "answers": do_answers, "serve": do_serve,
+                "export": do_export}[args.command](args)
     except (GitHubError, DocsError, LabelError, AgentError, ValueError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 1
@@ -60,6 +64,12 @@ def do_sheet(args) -> int:
 
 def do_answers(args) -> int:
     print(save_answers(connect()))
+    return 0
+
+
+def do_export(args) -> int:
+    from .export import export
+    print(f"{export(args.folder)} pages written to {args.folder}")
     return 0
 
 
