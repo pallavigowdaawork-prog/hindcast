@@ -1,0 +1,776 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>FastAPI + Starlette 1.0.0: Jinja2 TemplateResponse raises &#39;unhashable type: dict&#39; (Gemini 3.1 Flash-Lite) - hindcast</title>
+<meta name="description" content="Gemini 3.1 Flash-Lite on a real FastAPI question, searching only what existed that day: partial. FastAPI + Starlette 1.0.0: Jinja2 TemplateResponse raises &#39;unhashable type: dict&#39;">
+
+<style>/* Printed synoptic chart: pale paper, fine blue isobars, black station symbols, red and blue fronts. */
+@font-face { font-family: Overpass; src: url(fonts/overpass-latin-400-normal.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: Overpass; font-weight: 700; src: url(fonts/overpass-latin-700-normal.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: "Overpass Mono"; src: url(fonts/overpass-mono-latin-400-normal.woff2) format("woff2"); font-display: swap; }
+:root {
+  --paper: #eef2ec; --sheet: #f8faf6; --ink: #15202b; --soft: #4a5866; --iso: #9bbbd6;
+  --cold: #0b56b8; --warm: #c1272d; --link: #0b4f9c;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --paper: #101a24; --sheet: #16232f; --ink: #e6eef3; --soft: #a9bac8; --iso: #2f4d68;
+          --cold: #79b4ff; --warm: #ff8a80; --link: #9ccaff; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); overflow-wrap: anywhere;
+       font: 17px/1.45 Overpass, sans-serif; }
+.skip { position: absolute; left: -999rem; }
+.skip:focus { position: static; display: inline-flex; align-items: center; min-height: 44px; margin: .5rem 1rem; }
+header, main { max-width: 78rem; margin: 0 auto; padding: 0 1rem; }
+header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 1.5rem; padding-top: 1.25rem; }
+h1 { margin: 0; font-size: 2.6rem; }
+header p { margin: 0; font-size: 1.25rem; max-width: 46rem; }
+h2 { font-size: 1.3rem; margin: 1.2rem 0 .4rem; }
+h3 { font-size: 1rem; font-weight: normal; color: var(--soft); margin: .6rem 0 .2rem; }
+a { color: var(--link); }
+:focus-visible { outline: 3px solid var(--warm); outline-offset: 2px; }
+code, pre { font: .85em/1.45 "Overpass Mono", monospace; }
+pre { white-space: pre-wrap; margin: 0; padding: .75rem; background: var(--sheet); border: 1px solid var(--iso);
+      max-height: 26rem; overflow: auto; }
+.verdict { font-size: 1.35rem; margin: 1rem 0 0; font-variant-numeric: tabular-nums; }
+.fine { color: var(--soft); font-size: .92rem; margin: .3rem 0; }
+.state { border: 2px dashed var(--soft); padding: .75rem 1rem; }
+
+.chart { border: 2px solid var(--ink); padding: .5rem 1rem 1rem; margin-top: .8rem; background: var(--sheet)
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='160' fill='none' stroke='%237aa3c8' stroke-opacity='.35'%3E%3Cpath d='M0 30C90 0 150 70 240 45S360 0 420 30M0 80C70 55 170 125 260 95S370 55 420 80M0 135C100 105 160 165 250 145S350 110 420 135'/%3E%3C/svg%3E"); }
+ul, ol { padding: 0; margin: 0; list-style: none; }
+.key { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; font-size: .9rem; padding-bottom: .4rem; border-bottom: 1px solid var(--iso); }
+.key li { display: flex; align-items: center; gap: .35rem; }
+.key .station { min-height: 0; }
+.sides.split { display: grid; grid-template-columns: 1fr 5.5rem 1fr; }
+.side ol { display: flex; flex-wrap: wrap; }
+.station { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 44px; min-height: 52px;
+           color: var(--ink); text-decoration: none; border: 2px solid transparent; }
+a.station:hover { border-color: var(--iso); }
+.station[aria-current] { border-color: var(--ink); background: var(--paper); }
+.station small { font-size: .7rem; white-space: nowrap; }
+.unfindable small { text-decoration: underline wavy var(--soft); }
+.ring { fill: var(--sheet); stroke: var(--ink); stroke-width: 1.8; }
+.dashed { stroke-dasharray: 3 2.6; }
+.faint { fill: none; stroke: var(--soft); stroke-width: 1; }
+.ink { fill: var(--ink); }
+.cross { stroke: var(--warm); stroke-width: 2.4; }
+.counts { display: flex; flex-wrap: wrap; gap: 0 1rem; margin: .2rem 0 0; font-variant-numeric: tabular-nums; }
+.aside { color: var(--soft); }
+
+/* cold front: blue line with triangles; warm front: red line with half discs */
+.front { position: relative; display: flex; align-items: center; justify-content: center; color: var(--cold); }
+.warm .front { color: var(--warm); }
+.front::before, .front::after { content: ""; position: absolute; }
+.front::before { top: 0; bottom: 0; left: .7rem; border-left: 3px solid; }
+.front::after { top: 0; bottom: 0; left: calc(.7rem + 3px); width: 11px; background: currentColor;
+  clip-path: polygon(0 6%, 100% 14%, 0 22%, 0 40%, 100% 48%, 0 56%, 0 74%, 100% 82%, 0 90%, 0 90%, 0 6%); }
+.warm .front::after { clip-path: none; background: radial-gradient(circle at 0 50%, currentColor 10px, transparent 11px) 0 0 / 11px 34px repeat-y; }
+.front span { font-size: .8rem; text-align: center; padding-left: 1.6rem; }
+
+.detail nav { display: flex; flex-wrap: wrap; gap: .5rem; margin: .5rem 0; }
+.detail nav a, button { display: inline-flex; align-items: center; min-height: 44px; padding: 0 .9rem; border: 2px solid var(--ink);
+  background: none; color: var(--ink); font: inherit; text-decoration: none; cursor: pointer; }
+.detail nav a[aria-current], button { background: var(--ink); color: var(--paper); }
+button:disabled { opacity: .5; cursor: wait; }
+.out { display: flex; flex-wrap: wrap; gap: 0 1.5rem; margin: .3rem 0; }
+.out a { display: inline-flex; align-items: center; min-height: 44px; }
+summary { min-height: 44px; display: flex; align-items: center; gap: .5rem; cursor: pointer; }
+summary::before { content: "+"; width: 1ch; font-weight: bold; }  /* flex hides the browser's own marker */
+details[open] > summary::before { content: "\2212"; }
+.searches ul { font-size: .9rem; padding: 0 0 .5rem 1.2rem; }
+.columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 1rem; }
+.ask { border-top: 2px solid var(--ink); margin-top: 1.5rem; padding-bottom: 3rem; }
+p.ask { padding-top: .8rem; }
+textarea { display: block; width: 100%; margin: .3rem 0 .6rem; padding: .6rem; font: inherit; color: var(--ink);
+           background: var(--sheet); border: 2px solid var(--soft); }
+
+@media (max-width: 62rem) {
+  .sides.split { grid-template-columns: 1fr; }
+  .front { min-height: 2.2rem; justify-content: flex-start; }
+  .front::before { left: 0; right: 0; top: .2rem; bottom: auto; border-left: 0; border-top: 3px solid; }
+  .front::after { left: 0; right: 0; top: calc(.2rem + 3px); bottom: auto; width: auto; height: 9px;
+    clip-path: none; background: linear-gradient(135deg, currentColor 25%, transparent 25%) 0 0 / 34px 18px repeat-x,
+                                 linear-gradient(225deg, currentColor 25%, transparent 25%) 0 0 / 34px 18px repeat-x; }
+  .warm .front::after { background: radial-gradient(circle at 50% 0, currentColor 8px, transparent 9px) 0 0 / 34px 9px repeat-x; }
+  .front span { padding: .9rem 0 0; }
+}</style>
+</head>
+<body>
+<a class="skip" href="#detail">Skip to the selected question</a>
+
+
+
+
+
+<header>
+  <h1>hindcast</h1>
+  <p>Real questions people asked about FastAPI, replayed to an AI that could only search the docs, examples and code <em>as they stood that day</em>.</p>
+</header>
+
+<main>
+
+  <p class="verdict">
+  Fully solved, of 19 judged questions:
+    Gemini 3.1 Flash-Lite <b>8</b>, Gemini 3.5 Flash-Lite <b>7</b>.
+    <strong>Too close to call:</strong>
+    counting part-answers, 3.1 Flash-Lite did better on 4 and 3.5 Flash-Lite on 4.
+  
+  </p>
+  <p class="fine">Every verdict is judged by an AI model (Claude Opus 5.6), not by a person.</p>
+
+  <section class="chart" aria-label="Results, one band per agent, questions in the order they were asked">
+    <ul class="key">
+      <li><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+<circle cx="12" cy="12" r="9" class="ring"/><circle cx="12" cy="12" r="9" class="ink"/></svg> solved</li>
+      <li><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+<circle cx="12" cy="12" r="9" class="ring"/><path d="M12 3a9 9 0 0 1 0 18z" class="ink"/></svg> partial</li>
+      <li><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+<circle cx="12" cy="12" r="9" class="ring"/></svg> wrong</li>
+      <li><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+<circle cx="12" cy="12" r="9" class="ring dashed"/></svg> said "I don't know"</li>
+      <li><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><circle cx="12" cy="12" r="9" class="faint"/><circle cx="12" cy="12" r="2.5" class="ink"/></svg> not judged or not scored</li>
+      
+      <li><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+<circle cx="12" cy="12" r="9" class="ring"/><path d="M3 3l18 18M21 3L3 21" class="cross"/></svg> named a release that did not exist yet</li>
+      <li><span class="station unfindable"><small>date</small></span> answer not findable then, not scored</li>
+    </ul>
+    
+    <div class="band">
+      <h2>Gemini 3.1 Flash-Lite</h2>
+      <div class="sides split cold">
+      
+        
+        <div class="side">
+          <h3>Asked before release: may have seen it in training</h3>
+          <ol>
+          
+            <li><a class="station" href="14812-gemini-3.1-flash-lite.html#detail"
+                   
+                   title="AttributeError while using HTTP_422_UPROCESSABLE_CONTENT from fastapi.status"
+                   aria-label="04 Feb, solved: AttributeError while using HTTP_422_UPROCESSABLE_CONTENT from fastapi.status">
+              <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+<circle cx="12" cy="12" r="9" class="ring"/><circle cx="12" cy="12" r="9" class="ink"/></svg><small>4 Feb</small></a></li>
+          
+            <li><a class="station" href="14889-gemini-3.1-flash-lite.html#detail"
+                   
+                   title="Bug with complex fields (`list[str]`) inside `BaseModel`"
+                   aria-label="10 Feb, solved: Bug with complex fields (`list[str]`) inside `BaseModel`">
+              <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+<circle cx="12" cy="12" r="9" class="ring"/><circle cx="12" cy="12" r="9" class="ink"/></svg><small>10 Feb</small></a></li>
+          
+            <li><a class="station" href="14990-gemini-3.1-flash-lite.html#detail"
+                   
+                   title="Dependency keeps going after response returns when there exists any backgroud tasks."
+                   aria-label="24 Feb, wrong: Dependency keeps going after response returns when there exists any backgroud tasks.">
+              <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+<circle cx="12" cy="12" r="9" class="ring"/></svg><small>24 Feb</small></a></li>
+          
+            <li><a class="station" href="15059-gemini-3.1-flash-lite.html#detail"
+                   
+                   title="Usage of ContextVar&#39;s in FastAPI"
+                   aria-label="05 Mar, partial: Usage of ContextVar&#39;s in FastAPI">
+              <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+<circle cx="12" cy="12" r="9" class="ring"/><path d="M12 3a9 9 0 0 1 0 18z" class="ink"/></svg><small>5 Mar</small></a></li>
+          
+            <li><a class="station" href="15084-gemini-3.1-flash-lite.html#detail"
+                   
+                   title="swagger not display"
+                   aria-label="10 Mar, wrong: swagger not display">
+              <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+<circle cx="12" cy="12" r="9" class="ring"/></svg><small>10 Mar</small></a></li>
+          
+            <li><a class="station" href="15092-gemini-3.1-flash-lite.html#detail"
+                   
+                   title="Decorator response_model param for the maximum serialization performance"
+                   aria-label="11 Mar, solved: Decorator response_model param for the maximum serialization performance">
+              <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+<circle cx="12" cy="12" r="9" class="ring"/><circle cx="12" cy="12" r="9" class="ink"/></svg><small>11 Mar</small></a></li>
+          
+            <li><a class="station" href="15098-gemini-3.1-flash-lite.html#detail"
+                   
+                   title="`bytes` field inside Pydantic model with `Form()` fails — UploadFile not read"
+                   aria-label="12 Mar, partial: `bytes` field inside Pydantic model with `Form()` fails — UploadFile not read">
+              <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+<circle cx="12" cy="12" r="9" class="ring"/><path d="M12 3a9 9 0 0 1 0 18z" class="ink"/></svg><small>12 Mar</small></a></li>
+          
+            <li><a class="station" href="15132-gemini-3.1-flash-lite.html#detail"
+                   
+                   title="Different sub-application behaviour when using FastAPI(root_path=...) vs --root-path CLI option"
+                   aria-label="17 Mar, solved: Different sub-application behaviour when using FastAPI(root_path=...) vs --root-path CLI option">
+              <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+<circle cx="12" cy="12" r="9" class="ring"/><circle cx="12" cy="12" r="9" class="ink"/></svg><small>17 Mar</small></a></li>
+          
+            <li><a class="station" href="15198-gemini-3.1-flash-lite.html#detail"
+                   aria-current="true"
+                   title="FastAPI + Starlette 1.0.0: Jinja2 TemplateResponse raises &#39;unhashable type: dict&#39;"
+                   aria-label="23 Mar, partial: FastAPI + Starlette 1.0.0: Jinja2 TemplateResponse raises &#39;unhashable type: dict&#39;">
+              <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+<circle cx="12" cy="12" r="9" class="ring"/><path d="M12 3a9 9 0 0 1 0 18z" class="ink"/></svg><small>23 Mar</small></a></li>
+          
+            <li><a class="station" href="15266-gemini-3.1-flash-lite.html#detail"
+                   
+                   title="Unit testing - creating service classes with Depends"
+                   aria-label="31 Mar, solved: Unit testing - creating service classes with Depends">
+              <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+<circle cx="12" cy="12" r="9" class="ring"/><circle cx="12" cy="12" r="9" class="ink"/></svg><small>31 Mar</small></a></li>
+          
+            <li><a class="station" href="15328-gemini-3.1-flash-lite.html#detail"
+                   
+                   title="MediaType.itemSchema is invalid in OpenAPI 3.1"
+                   aria-label="13 Apr, wrong: MediaType.itemSchema is invalid in OpenAPI 3.1">
+              <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+<circle cx="12" cy="12" r="9" class="ring"/></svg><small>13 Apr</small></a></li>
+          
+            <li><a class="station unfindable" href="15353-gemini-3.1-flash-lite.html#detail"
+                   
+                   title="Using dependency injection to get SQLAlchemy session leads to timeouts and poor performance - help wanted?"
+                   aria-label="15 Apr, not scored: Using dependency injection to get SQLAlchemy session leads to timeouts and poor performance - help wanted?">
+              <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><circle cx="12" cy="12" r="9" class="faint"/><circle cx="12" cy="12" r="2.5" class="ink"/></svg><small>15 Apr</small></a></li>
+          
+          </ol>
+          <p class="counts"><span>solved <b>5</b></span><span>partial <b>3</b></span><span>wrong <b>3</b></span><span>don&#39;t know <b>0</b></span><span>of <b>11</b></span><span class="aside">1 not scored: answer not findable then</span></p>
+        </div>
+      
+        
+        <div class="front"><span>released 7 May 2026</span></div>
+        
+        <div class="side">
+          <h3>Asked after release: cannot have seen it</h3>
+          <ol>
+          
+            <li><a class="station" href="16636-gemini-3.1-flash-lite.html#detail"
+                   
+                   title="Bug: Regression in v1/v2 compatibility layer breaks custom from_orm in pydantic.v1 models (worked in 0.115.x)"
+                   aria-label="30 Oct, partial: Bug: Regression in v1/v2 compatibility layer breaks custom from_orm in pydantic.v1 models (worked in 0.115.x)">
+              <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+<circle cx="12" cy="12" r="9" class="ring"/><path d="M12 3a9 9 0 0 1 0 18z" class="ink"/></svg><small>30 Oct</small></a></li>
+          
+            <li><a class="station" href="16639-gemini-3.1-flash-lite.html#detail"
+                   
+                   title="Bug: Regression in v1/v2 compatibility layer fails to detect pydantic.v1 models inside dict containers (e.g., dict[str, ModelV1])"
+                   aria-label="30 Oct, partial: Bug: Regression in v1/v2 compatibility layer fails to detect pydantic.v1 models inside dict containers (e.g., dict[str, ModelV1])">
+              <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+<circle cx="12" cy="12" r="9" class="ring"/><path d="M12 3a9 9 0 0 1 0 18z" class="ink"/></svg><small>30 Oct</small></a></li>
+          
+            <li><a class="station" href="16640-gemini-3.1-flash-lite.html#detail"
+                   
+                   title="Bug: Regression in v1/v2 compatibility layer treats Annotated[Union[ModelV1, ModelV2], Field(discriminator=...)] as Pydantic v2, breaking v1 unions"
+                   aria-label="30 Oct, solved: Bug: Regression in v1/v2 compatibility layer treats Annotated[Union[ModelV1, ModelV2], Field(discriminator=...)] as Pydantic v2, breaking v1 unions">
+              <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+<circle cx="12" cy="12" r="9" class="ring"/><circle cx="12" cy="12" r="9" class="ink"/></svg><small>30 Oct</small></a></li>
+          
+            <li><a class="station" href="16687-gemini-3.1-flash-lite.html#detail"
+                   
+                   title="ServerSentEvent(data=BaseModel) ignores field aliases (by_alias=True) and response_model_* serialization options"
+                   aria-label="05 Nov, partial: ServerSentEvent(data=BaseModel) ignores field aliases (by_alias=True) and response_model_* serialization options">
+              <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+<circle cx="12" cy="12" r="9" class="ring"/><path d="M12 3a9 9 0 0 1 0 18z" class="ink"/></svg><small>5 Nov</small></a></li>
+          
+            <li><a class="station unfindable" href="16741-gemini-3.1-flash-lite.html#detail"
+                   
+                   title="Starlette Route and WebSocketRoute middleware dropped when included via APIRouter"
+                   aria-label="14 Nov, not scored: Starlette Route and WebSocketRoute middleware dropped when included via APIRouter">
+              <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><circle cx="12" cy="12" r="9" class="faint"/><circle cx="12" cy="12" r="2.5" class="ink"/></svg><small>14 Nov</small></a></li>
+          
+            <li><a class="station" href="16794-gemini-3.1-flash-lite.html#detail"
+                   
+                   title="pydantic form validation if a file is included in the form"
+                   aria-label="22 Nov, wrong: pydantic form validation if a file is included in the form">
+              <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+<circle cx="12" cy="12" r="9" class="ring"/></svg><small>22 Nov</small></a></li>
+          
+            <li><a class="station" href="16828-gemini-3.1-flash-lite.html#detail"
+                   
+                   title="WebSocket routes bypass CORS and have no built-in Origin/Host validation (CSWSH, DNS rebinding): add TrustedOriginMiddleware or document the pattern?"
+                   aria-label="29 Nov, solved: WebSocket routes bypass CORS and have no built-in Origin/Host validation (CSWSH, DNS rebinding): add TrustedOriginMiddleware or document the pattern?">
+              <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+<circle cx="12" cy="12" r="9" class="ring"/><circle cx="12" cy="12" r="9" class="ink"/></svg><small>29 Nov</small></a></li>
+          
+            <li><a class="station" href="16857-gemini-3.1-flash-lite.html#detail"
+                   
+                   title="websockets endpoints taking http dependencies"
+                   aria-label="02 Dec, partial: websockets endpoints taking http dependencies">
+              <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+<circle cx="12" cy="12" r="9" class="ring"/><path d="M12 3a9 9 0 0 1 0 18z" class="ink"/></svg><small>2 Dec</small></a></li>
+          
+            <li><a class="station unfindable" href="16870-gemini-3.1-flash-lite.html#detail"
+                   
+                   title="Every request raises `TypeError` in `fastapi/telemetry/_asgi.py` with opentelemetry-api 1.46.0"
+                   aria-label="04 Dec, not scored: Every request raises `TypeError` in `fastapi/telemetry/_asgi.py` with opentelemetry-api 1.46.0">
+              <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><circle cx="12" cy="12" r="9" class="faint"/><circle cx="12" cy="12" r="2.5" class="ink"/></svg><small>4 Dec</small></a></li>
+          
+            <li><a class="station unfindable" href="16872-gemini-3.1-flash-lite.html#detail"
+                   
+                   title="Every request fails with TypeError in fastapi/telemetry when opentelemetry-api 1.46.0 is installed"
+                   aria-label="04 Dec, not scored: Every request fails with TypeError in fastapi/telemetry when opentelemetry-api 1.46.0 is installed">
+              <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><circle cx="12" cy="12" r="9" class="faint"/><circle cx="12" cy="12" r="2.5" class="ink"/></svg><small>4 Dec</small></a></li>
+          
+            <li><a class="station unfindable" href="16884-gemini-3.1-flash-lite.html#detail"
+                   
+                   title="create ORM model directly from pydantic model"
+                   aria-label="05 Dec, not scored: create ORM model directly from pydantic model">
+              <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><circle cx="12" cy="12" r="9" class="faint"/><circle cx="12" cy="12" r="2.5" class="ink"/></svg><small>5 Dec</small></a></li>
+          
+            <li><a class="station" href="16889-gemini-3.1-flash-lite.html#detail"
+                   
+                   title="Would it be possible to make an endpoint yield a file response? (to cleanup temp files)"
+                   aria-label="07 Dec, solved: Would it be possible to make an endpoint yield a file response? (to cleanup temp files)">
+              <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+<circle cx="12" cy="12" r="9" class="ring"/><circle cx="12" cy="12" r="9" class="ink"/></svg><small>7 Dec</small></a></li>
+          
+          </ol>
+          <p class="counts"><span>solved <b>3</b></span><span>partial <b>4</b></span><span>wrong <b>1</b></span><span>don&#39;t know <b>0</b></span><span>of <b>8</b></span><span class="aside">4 not scored: answer not findable then</span></p>
+        </div>
+      
+      </div>
+    </div>
+    
+    <div class="band">
+      <h2>Gemini 3.5 Flash-Lite</h2>
+      <div class="sides split warm">
+      
+        
+        <div class="side">
+          <h3>Asked before release: may have seen it in training</h3>
+          <ol>
+          
+            <li><a class="station" href="14812-gemini-3.5-flash-lite.html#detail"
+                   
+                   title="AttributeError while using HTTP_422_UPROCESSABLE_CONTENT from fastapi.status"
+                   aria-label="04 Feb, solved: AttributeError while using HTTP_422_UPROCESSABLE_CONTENT from fastapi.status">
+              <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+<circle cx="12" cy="12" r="9" class="ring"/><circle cx="12" cy="12" r="9" class="ink"/></svg><small>4 Feb</small></a></li>
+          
+            <li><a class="station" href="14889-gemini-3.5-flash-lite.html#detail"
+                   
+                   title="Bug with complex fields (`list[str]`) inside `BaseModel`"
+                   aria-label="10 Feb, solved: Bug with complex fields (`list[str]`) inside `BaseModel`">
+              <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+<circle cx="12" cy="12" r="9" class="ring"/><circle cx="12" cy="12" r="9" class="ink"/></svg><small>10 Feb</small></a></li>
+          
+            <li><a class="station" href="14990-gemini-3.5-flash-lite.html#detail"
+                   
+                   title="Dependency keeps going after response returns when there exists any backgroud tasks."
+                   aria-label="24 Feb, wrong: Dependency keeps going after response returns when there exists any backgroud tasks.">
+              <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+<circle cx="12" cy="12" r="9" class="ring"/></svg><small>24 Feb</small></a></li>
+          
+            <li><a class="station" href="15059-gemini-3.5-flash-lite.html#detail"
+                   
+                   title="Usage of ContextVar&#39;s in FastAPI"
+                   aria-label="05 Mar, partial: Usage of ContextVar&#39;s in FastAPI">
+              <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+<circle cx="12" cy="12" r="9" class="ring"/><path d="M12 3a9 9 0 0 1 0 18z" class="ink"/></svg><small>5 Mar</small></a></li>
+          
+            <li><a class="station" href="15084-gemini-3.5-flash-lite.html#detail"
+                   
+                   title="swagger not display"
+                   aria-label="10 Mar, partial: swagger not display">
+              <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+<circle cx="12" cy="12" r="9" class="ring"/><path d="M12 3a9 9 0 0 1 0 18z" class="ink"/></svg><small>10 Mar</small></a></li>
+          
+            <li><a class="station" href="15092-gemini-3.5-flash-lite.html#detail"
+                   
+                   title="Decorator response_model param for the maximum serialization performance"
+                   aria-label="11 Mar, solved: Decorator response_model param for the maximum serialization performance">
+              <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+<circle cx="12" cy="12" r="9" class="ring"/><circle cx="12" cy="12" r="9" class="ink"/></svg><small>11 Mar</small></a></li>
+          
+            <li><a class="station" href="15098-gemini-3.5-flash-lite.html#detail"
+                   
+                   title="`bytes` field inside Pydantic model with `Form()` fails — UploadFile not read"
+                   aria-label="12 Mar, partial: `bytes` field inside Pydantic model with `Form()` fails — UploadFile not read">
+              <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+<circle cx="12" cy="12" r="9" class="ring"/><path d="M12 3a9 9 0 0 1 0 18z" class="ink"/></svg><small>12 Mar</small></a></li>
+          
+            <li><a class="station" href="15132-gemini-3.5-flash-lite.html#detail"
+                   
+                   title="Different sub-application behaviour when using FastAPI(root_path=...) vs --root-path CLI option"
+                   aria-label="17 Mar, partial: Different sub-application behaviour when using FastAPI(root_path=...) vs --root-path CLI option">
+              <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+<circle cx="12" cy="12" r="9" class="ring"/><path d="M12 3a9 9 0 0 1 0 18z" class="ink"/></svg><small>17 Mar</small></a></li>
+          
+            <li><a class="station" href="15198-gemini-3.5-flash-lite.html#detail"
+                   
+                   title="FastAPI + Starlette 1.0.0: Jinja2 TemplateResponse raises &#39;unhashable type: dict&#39;"
+                   aria-label="23 Mar, partial: FastAPI + Starlette 1.0.0: Jinja2 TemplateResponse raises &#39;unhashable type: dict&#39;">
+              <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+<circle cx="12" cy="12" r="9" class="ring"/><path d="M12 3a9 9 0 0 1 0 18z" class="ink"/></svg><small>23 Mar</small></a></li>
+          
+            <li><a class="station" href="15266-gemini-3.5-flash-lite.html#detail"
+                   
+                   title="Unit testing - creating service classes with Depends"
+                   aria-label="31 Mar, partial: Unit testing - creating service classes with Depends">
+              <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+<circle cx="12" cy="12" r="9" class="ring"/><path d="M12 3a9 9 0 0 1 0 18z" class="ink"/></svg><small>31 Mar</small></a></li>
+          
+            <li><a class="station" href="15328-gemini-3.5-flash-lite.html#detail"
+                   
+                   title="MediaType.itemSchema is invalid in OpenAPI 3.1"
+                   aria-label="13 Apr, partial: MediaType.itemSchema is invalid in OpenAPI 3.1">
+              <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+<circle cx="12" cy="12" r="9" class="ring"/><path d="M12 3a9 9 0 0 1 0 18z" class="ink"/></svg><small>13 Apr</small></a></li>
+          
+            <li><a class="station unfindable" href="15353-gemini-3.5-flash-lite.html#detail"
+                   
+                   title="Using dependency injection to get SQLAlchemy session leads to timeouts and poor performance - help wanted?"
+                   aria-label="15 Apr, not scored: Using dependency injection to get SQLAlchemy session leads to timeouts and poor performance - help wanted?">
+              <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><circle cx="12" cy="12" r="9" class="faint"/><circle cx="12" cy="12" r="2.5" class="ink"/></svg><small>15 Apr</small></a></li>
+          
+          </ol>
+          <p class="counts"><span>solved <b>3</b></span><span>partial <b>7</b></span><span>wrong <b>1</b></span><span>don&#39;t know <b>0</b></span><span>of <b>11</b></span><span class="aside">1 not scored: answer not findable then</span></p>
+        </div>
+      
+        
+        <div class="front"><span>released 21 Jul 2026</span></div>
+        
+        <div class="side">
+          <h3>Asked after release: cannot have seen it</h3>
+          <ol>
+          
+            <li><a class="station" href="16636-gemini-3.5-flash-lite.html#detail"
+                   
+                   title="Bug: Regression in v1/v2 compatibility layer breaks custom from_orm in pydantic.v1 models (worked in 0.115.x)"
+                   aria-label="30 Oct, wrong: Bug: Regression in v1/v2 compatibility layer breaks custom from_orm in pydantic.v1 models (worked in 0.115.x)">
+              <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+<circle cx="12" cy="12" r="9" class="ring"/></svg><small>30 Oct</small></a></li>
+          
+            <li><a class="station" href="16639-gemini-3.5-flash-lite.html#detail"
+                   
+                   title="Bug: Regression in v1/v2 compatibility layer fails to detect pydantic.v1 models inside dict containers (e.g., dict[str, ModelV1])"
+                   aria-label="30 Oct, solved: Bug: Regression in v1/v2 compatibility layer fails to detect pydantic.v1 models inside dict containers (e.g., dict[str, ModelV1])">
+              <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+<circle cx="12" cy="12" r="9" class="ring"/><circle cx="12" cy="12" r="9" class="ink"/></svg><small>30 Oct</small></a></li>
+          
+            <li><a class="station" href="16640-gemini-3.5-flash-lite.html#detail"
+                   
+                   title="Bug: Regression in v1/v2 compatibility layer treats Annotated[Union[ModelV1, ModelV2], Field(discriminator=...)] as Pydantic v2, breaking v1 unions"
+                   aria-label="30 Oct, partial: Bug: Regression in v1/v2 compatibility layer treats Annotated[Union[ModelV1, ModelV2], Field(discriminator=...)] as Pydantic v2, breaking v1 unions">
+              <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+<circle cx="12" cy="12" r="9" class="ring"/><path d="M12 3a9 9 0 0 1 0 18z" class="ink"/></svg><small>30 Oct</small></a></li>
+          
+            <li><a class="station" href="16687-gemini-3.5-flash-lite.html#detail"
+                   
+                   title="ServerSentEvent(data=BaseModel) ignores field aliases (by_alias=True) and response_model_* serialization options"
+                   aria-label="05 Nov, solved: ServerSentEvent(data=BaseModel) ignores field aliases (by_alias=True) and response_model_* serialization options">
+              <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+<circle cx="12" cy="12" r="9" class="ring"/><circle cx="12" cy="12" r="9" class="ink"/></svg><small>5 Nov</small></a></li>
+          
+            <li><a class="station unfindable" href="16741-gemini-3.5-flash-lite.html#detail"
+                   
+                   title="Starlette Route and WebSocketRoute middleware dropped when included via APIRouter"
+                   aria-label="14 Nov, not scored: Starlette Route and WebSocketRoute middleware dropped when included via APIRouter">
+              <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><circle cx="12" cy="12" r="9" class="faint"/><circle cx="12" cy="12" r="2.5" class="ink"/></svg><small>14 Nov</small></a></li>
+          
+            <li><a class="station" href="16794-gemini-3.5-flash-lite.html#detail"
+                   
+                   title="pydantic form validation if a file is included in the form"
+                   aria-label="22 Nov, wrong: pydantic form validation if a file is included in the form">
+              <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+<circle cx="12" cy="12" r="9" class="ring"/></svg><small>22 Nov</small></a></li>
+          
+            <li><a class="station" href="16828-gemini-3.5-flash-lite.html#detail"
+                   
+                   title="WebSocket routes bypass CORS and have no built-in Origin/Host validation (CSWSH, DNS rebinding): add TrustedOriginMiddleware or document the pattern?"
+                   aria-label="29 Nov, solved: WebSocket routes bypass CORS and have no built-in Origin/Host validation (CSWSH, DNS rebinding): add TrustedOriginMiddleware or document the pattern?">
+              <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+<circle cx="12" cy="12" r="9" class="ring"/><circle cx="12" cy="12" r="9" class="ink"/></svg><small>29 Nov</small></a></li>
+          
+            <li><a class="station" href="16857-gemini-3.5-flash-lite.html#detail"
+                   
+                   title="websockets endpoints taking http dependencies"
+                   aria-label="02 Dec, partial: websockets endpoints taking http dependencies">
+              <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+<circle cx="12" cy="12" r="9" class="ring"/><path d="M12 3a9 9 0 0 1 0 18z" class="ink"/></svg><small>2 Dec</small></a></li>
+          
+            <li><a class="station unfindable" href="16870-gemini-3.5-flash-lite.html#detail"
+                   
+                   title="Every request raises `TypeError` in `fastapi/telemetry/_asgi.py` with opentelemetry-api 1.46.0"
+                   aria-label="04 Dec, not scored: Every request raises `TypeError` in `fastapi/telemetry/_asgi.py` with opentelemetry-api 1.46.0">
+              <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><circle cx="12" cy="12" r="9" class="faint"/><circle cx="12" cy="12" r="2.5" class="ink"/></svg><small>4 Dec</small></a></li>
+          
+            <li><a class="station unfindable" href="16872-gemini-3.5-flash-lite.html#detail"
+                   
+                   title="Every request fails with TypeError in fastapi/telemetry when opentelemetry-api 1.46.0 is installed"
+                   aria-label="04 Dec, not scored: Every request fails with TypeError in fastapi/telemetry when opentelemetry-api 1.46.0 is installed">
+              <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><circle cx="12" cy="12" r="9" class="faint"/><circle cx="12" cy="12" r="2.5" class="ink"/></svg><small>4 Dec</small></a></li>
+          
+            <li><a class="station unfindable" href="16884-gemini-3.5-flash-lite.html#detail"
+                   
+                   title="create ORM model directly from pydantic model"
+                   aria-label="05 Dec, not scored: create ORM model directly from pydantic model">
+              <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><circle cx="12" cy="12" r="9" class="faint"/><circle cx="12" cy="12" r="2.5" class="ink"/></svg><small>5 Dec</small></a></li>
+          
+            <li><a class="station" href="16889-gemini-3.5-flash-lite.html#detail"
+                   
+                   title="Would it be possible to make an endpoint yield a file response? (to cleanup temp files)"
+                   aria-label="07 Dec, solved: Would it be possible to make an endpoint yield a file response? (to cleanup temp files)">
+              <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+<circle cx="12" cy="12" r="9" class="ring"/><circle cx="12" cy="12" r="9" class="ink"/></svg><small>7 Dec</small></a></li>
+          
+          </ol>
+          <p class="counts"><span>solved <b>4</b></span><span>partial <b>2</b></span><span>wrong <b>2</b></span><span>don&#39;t know <b>0</b></span><span>of <b>8</b></span><span class="aside">4 not scored: answer not findable then</span></p>
+        </div>
+      
+      </div>
+    </div>
+    
+    <div class="band">
+      <h2>Top search hit, no model</h2>
+      <div class="sides">
+      
+        
+        <div class="side">
+          
+          <ol>
+          
+            <li><a class="station" href="14812-baseline.html#detail"
+                   
+                   title="AttributeError while using HTTP_422_UPROCESSABLE_CONTENT from fastapi.status"
+                   aria-label="04 Feb, don&#39;t know: AttributeError while using HTTP_422_UPROCESSABLE_CONTENT from fastapi.status">
+              <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+<circle cx="12" cy="12" r="9" class="ring dashed"/></svg><small>4 Feb</small></a></li>
+          
+            <li><a class="station" href="14889-baseline.html#detail"
+                   
+                   title="Bug with complex fields (`list[str]`) inside `BaseModel`"
+                   aria-label="10 Feb, wrong: Bug with complex fields (`list[str]`) inside `BaseModel`">
+              <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+<circle cx="12" cy="12" r="9" class="ring"/></svg><small>10 Feb</small></a></li>
+          
+            <li><a class="station" href="14990-baseline.html#detail"
+                   
+                   title="Dependency keeps going after response returns when there exists any backgroud tasks."
+                   aria-label="24 Feb, wrong: Dependency keeps going after response returns when there exists any backgroud tasks.">
+              <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+<circle cx="12" cy="12" r="9" class="ring"/></svg><small>24 Feb</small></a></li>
+          
+            <li><a class="station" href="15059-baseline.html#detail"
+                   
+                   title="Usage of ContextVar&#39;s in FastAPI"
+                   aria-label="05 Mar, partial: Usage of ContextVar&#39;s in FastAPI">
+              <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+<circle cx="12" cy="12" r="9" class="ring"/><path d="M12 3a9 9 0 0 1 0 18z" class="ink"/></svg><small>5 Mar</small></a></li>
+          
+            <li><a class="station" href="15084-baseline.html#detail"
+                   
+                   title="swagger not display"
+                   aria-label="10 Mar, wrong: swagger not display">
+              <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+<circle cx="12" cy="12" r="9" class="ring"/></svg><small>10 Mar</small></a></li>
+          
+            <li><a class="station" href="15092-baseline.html#detail"
+                   
+                   title="Decorator response_model param for the maximum serialization performance"
+                   aria-label="11 Mar, solved: Decorator response_model param for the maximum serialization performance">
+              <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+<circle cx="12" cy="12" r="9" class="ring"/><circle cx="12" cy="12" r="9" class="ink"/></svg><small>11 Mar</small></a></li>
+          
+            <li><a class="station" href="15098-baseline.html#detail"
+                   
+                   title="`bytes` field inside Pydantic model with `Form()` fails — UploadFile not read"
+                   aria-label="12 Mar, wrong: `bytes` field inside Pydantic model with `Form()` fails — UploadFile not read">
+              <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+<circle cx="12" cy="12" r="9" class="ring"/></svg><small>12 Mar</small></a></li>
+          
+            <li><a class="station" href="15132-baseline.html#detail"
+                   
+                   title="Different sub-application behaviour when using FastAPI(root_path=...) vs --root-path CLI option"
+                   aria-label="17 Mar, wrong: Different sub-application behaviour when using FastAPI(root_path=...) vs --root-path CLI option">
+              <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+<circle cx="12" cy="12" r="9" class="ring"/></svg><small>17 Mar</small></a></li>
+          
+            <li><a class="station" href="15198-baseline.html#detail"
+                   
+                   title="FastAPI + Starlette 1.0.0: Jinja2 TemplateResponse raises &#39;unhashable type: dict&#39;"
+                   aria-label="23 Mar, partial: FastAPI + Starlette 1.0.0: Jinja2 TemplateResponse raises &#39;unhashable type: dict&#39;">
+              <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+<circle cx="12" cy="12" r="9" class="ring"/><path d="M12 3a9 9 0 0 1 0 18z" class="ink"/></svg><small>23 Mar</small></a></li>
+          
+            <li><a class="station" href="15266-baseline.html#detail"
+                   
+                   title="Unit testing - creating service classes with Depends"
+                   aria-label="31 Mar, wrong: Unit testing - creating service classes with Depends">
+              <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+<circle cx="12" cy="12" r="9" class="ring"/></svg><small>31 Mar</small></a></li>
+          
+            <li><a class="station" href="15328-baseline.html#detail"
+                   
+                   title="MediaType.itemSchema is invalid in OpenAPI 3.1"
+                   aria-label="13 Apr, wrong: MediaType.itemSchema is invalid in OpenAPI 3.1">
+              <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+<circle cx="12" cy="12" r="9" class="ring"/></svg><small>13 Apr</small></a></li>
+          
+            <li><a class="station unfindable" href="15353-baseline.html#detail"
+                   
+                   title="Using dependency injection to get SQLAlchemy session leads to timeouts and poor performance - help wanted?"
+                   aria-label="15 Apr, not scored: Using dependency injection to get SQLAlchemy session leads to timeouts and poor performance - help wanted?">
+              <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><circle cx="12" cy="12" r="9" class="faint"/><circle cx="12" cy="12" r="2.5" class="ink"/></svg><small>15 Apr</small></a></li>
+          
+            <li><a class="station" href="16636-baseline.html#detail"
+                   
+                   title="Bug: Regression in v1/v2 compatibility layer breaks custom from_orm in pydantic.v1 models (worked in 0.115.x)"
+                   aria-label="30 Oct, don&#39;t know: Bug: Regression in v1/v2 compatibility layer breaks custom from_orm in pydantic.v1 models (worked in 0.115.x)">
+              <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+<circle cx="12" cy="12" r="9" class="ring dashed"/></svg><small>30 Oct</small></a></li>
+          
+            <li><a class="station" href="16639-baseline.html#detail"
+                   
+                   title="Bug: Regression in v1/v2 compatibility layer fails to detect pydantic.v1 models inside dict containers (e.g., dict[str, ModelV1])"
+                   aria-label="30 Oct, don&#39;t know: Bug: Regression in v1/v2 compatibility layer fails to detect pydantic.v1 models inside dict containers (e.g., dict[str, ModelV1])">
+              <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+<circle cx="12" cy="12" r="9" class="ring dashed"/></svg><small>30 Oct</small></a></li>
+          
+            <li><a class="station" href="16640-baseline.html#detail"
+                   
+                   title="Bug: Regression in v1/v2 compatibility layer treats Annotated[Union[ModelV1, ModelV2], Field(discriminator=...)] as Pydantic v2, breaking v1 unions"
+                   aria-label="30 Oct, wrong: Bug: Regression in v1/v2 compatibility layer treats Annotated[Union[ModelV1, ModelV2], Field(discriminator=...)] as Pydantic v2, breaking v1 unions">
+              <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+<circle cx="12" cy="12" r="9" class="ring"/></svg><small>30 Oct</small></a></li>
+          
+            <li><a class="station" href="16687-baseline.html#detail"
+                   
+                   title="ServerSentEvent(data=BaseModel) ignores field aliases (by_alias=True) and response_model_* serialization options"
+                   aria-label="05 Nov, wrong: ServerSentEvent(data=BaseModel) ignores field aliases (by_alias=True) and response_model_* serialization options">
+              <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+<circle cx="12" cy="12" r="9" class="ring"/></svg><small>5 Nov</small></a></li>
+          
+            <li><a class="station unfindable" href="16741-baseline.html#detail"
+                   
+                   title="Starlette Route and WebSocketRoute middleware dropped when included via APIRouter"
+                   aria-label="14 Nov, not scored: Starlette Route and WebSocketRoute middleware dropped when included via APIRouter">
+              <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><circle cx="12" cy="12" r="9" class="faint"/><circle cx="12" cy="12" r="2.5" class="ink"/></svg><small>14 Nov</small></a></li>
+          
+            <li><a class="station" href="16794-baseline.html#detail"
+                   
+                   title="pydantic form validation if a file is included in the form"
+                   aria-label="22 Nov, wrong: pydantic form validation if a file is included in the form">
+              <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+<circle cx="12" cy="12" r="9" class="ring"/></svg><small>22 Nov</small></a></li>
+          
+            <li><a class="station" href="16828-baseline.html#detail"
+                   
+                   title="WebSocket routes bypass CORS and have no built-in Origin/Host validation (CSWSH, DNS rebinding): add TrustedOriginMiddleware or document the pattern?"
+                   aria-label="29 Nov, wrong: WebSocket routes bypass CORS and have no built-in Origin/Host validation (CSWSH, DNS rebinding): add TrustedOriginMiddleware or document the pattern?">
+              <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+<circle cx="12" cy="12" r="9" class="ring"/></svg><small>29 Nov</small></a></li>
+          
+            <li><a class="station" href="16857-baseline.html#detail"
+                   
+                   title="websockets endpoints taking http dependencies"
+                   aria-label="02 Dec, wrong: websockets endpoints taking http dependencies">
+              <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+<circle cx="12" cy="12" r="9" class="ring"/></svg><small>2 Dec</small></a></li>
+          
+            <li><a class="station unfindable" href="16870-baseline.html#detail"
+                   
+                   title="Every request raises `TypeError` in `fastapi/telemetry/_asgi.py` with opentelemetry-api 1.46.0"
+                   aria-label="04 Dec, not scored: Every request raises `TypeError` in `fastapi/telemetry/_asgi.py` with opentelemetry-api 1.46.0">
+              <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><circle cx="12" cy="12" r="9" class="faint"/><circle cx="12" cy="12" r="2.5" class="ink"/></svg><small>4 Dec</small></a></li>
+          
+            <li><a class="station unfindable" href="16872-baseline.html#detail"
+                   
+                   title="Every request fails with TypeError in fastapi/telemetry when opentelemetry-api 1.46.0 is installed"
+                   aria-label="04 Dec, not scored: Every request fails with TypeError in fastapi/telemetry when opentelemetry-api 1.46.0 is installed">
+              <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><circle cx="12" cy="12" r="9" class="faint"/><circle cx="12" cy="12" r="2.5" class="ink"/></svg><small>4 Dec</small></a></li>
+          
+            <li><a class="station unfindable" href="16884-baseline.html#detail"
+                   
+                   title="create ORM model directly from pydantic model"
+                   aria-label="05 Dec, not scored: create ORM model directly from pydantic model">
+              <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><circle cx="12" cy="12" r="9" class="faint"/><circle cx="12" cy="12" r="2.5" class="ink"/></svg><small>5 Dec</small></a></li>
+          
+            <li><a class="station" href="16889-baseline.html#detail"
+                   
+                   title="Would it be possible to make an endpoint yield a file response? (to cleanup temp files)"
+                   aria-label="07 Dec, wrong: Would it be possible to make an endpoint yield a file response? (to cleanup temp files)">
+              <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+<circle cx="12" cy="12" r="9" class="ring"/></svg><small>7 Dec</small></a></li>
+          
+          </ol>
+          <p class="counts"><span>solved <b>1</b></span><span>partial <b>2</b></span><span>wrong <b>13</b></span><span>don&#39;t know <b>3</b></span><span>of <b>19</b></span><span class="aside">5 not scored: answer not findable then</span></p>
+        </div>
+      
+      </div>
+    </div>
+    
+    <p class="fine">Stations are in the order asked, not spaced to scale.</p>
+  </section>
+
+  <section id="detail" tabindex="-1" class="detail" aria-label="The selected question">
+  
+    
+    <h2><a href="https://github.com/fastapi/fastapi/discussions/15198">FastAPI + Starlette 1.0.0: Jinja2 TemplateResponse raises &#39;unhashable type: dict&#39;</a></h2>
+    <p class="fine">Asked 23 Mar 2026, 07:06 UTC; Gemini 3.1 Flash-Lite saw commit <code>64feaec802</code> (FastAPI 0.135.1)</p>
+    <nav aria-label="Agent">
+      <a href="15198-gemini-3.1-flash-lite.html#detail" aria-current="true">Gemini 3.1 Flash-Lite</a><a href="15198-gemini-3.5-flash-lite.html#detail" >Gemini 3.5 Flash-Lite</a><a href="15198-baseline.html#detail" >Top search hit, no model</a>
+    </nav>
+    
+    <p class="out"><a href="https://github.com/fastapi/fastapi/discussions/15198">Read the question on GitHub</a> <a href="https://github.com/fastapi/fastapi/discussions/15198#discussioncomment-16271573">Read the accepted answer on GitHub</a></p>
+    <p class="fine">Links, not copies: those two posts belong to the people who wrote them.</p>
+    
+    
+      <h3>What it looked up</h3>
+      
+      <ol class="searches">
+      
+        <li><details><summary><span><q>FastAPI Jinja2 &#34;unhashable type: dict&#34; starlette 1.0.0</q>: 8 passages</span></summary>
+          <ul><li>fastapi/templating.py &gt; (intro)</li><li>docs/en/docs/advanced/templates.md &gt; Using `Jinja2Templates`</li><li>docs/en/docs/advanced/templates.md &gt; Templates</li><li>docs/en/docs/reference/templating.md &gt; Templating - `Jinja2Templates`</li><li>docs/en/docs/release-notes.md &gt; Breaking Changes - Upgrade</li><li>docs_src/templates/tutorial001_py310.py &gt; (intro)</li><li>fastapi/exceptions.py &gt; (intro)</li><li>docs/en/docs/advanced/templates.md &gt; Install dependencies</li></ul></details></li>
+      
+        <li><details><summary><span><q>&#34;starlette&#34; &#34;1.0.0&#34; &#34;Jinja2Templates&#34; &#34;TemplateResponse&#34; &#34;TypeError&#34;</q>: 8 passages</span></summary>
+          <ul><li>docs/en/docs/advanced/templates.md &gt; Using `Jinja2Templates`</li><li>fastapi/templating.py &gt; (intro)</li><li>docs/en/docs/reference/templating.md &gt; Templating - `Jinja2Templates`</li><li>docs_src/templates/tutorial001_py310.py &gt; (intro)</li><li>docs/en/docs/advanced/templates.md &gt; Templates</li><li>docs/en/docs/advanced/templates.md &gt; More details</li><li>docs/en/docs/advanced/templates.md &gt; Writing templates</li><li>docs_src/templates/tutorial001_py310.py &gt; read_item</li></ul></details></li>
+      
+      </ol>
+      
+      <div class="columns">
+        <div><h3>Its answer: partial</h3><pre>The error occurs because Starlette 1.0.0 introduced significant breaking changes to the `TemplateResponse` signature and internal structure, which are incompatible with how older versions of FastAPI (and the templates it handles) pass context.
+
+When using `TemplateResponse` with Starlette 1.0.0, the `context` parameter must be a dictionary. If you are passing an object or an incorrect structure that Jinja2 attempts to hash (like a dictionary where a dictionary is expected as a key), this error is triggered.
+
+### Recommended Action
+
+1.  **Pin Starlette:** As you have already identified, the safest and most immediate solution is to pin your dependency to a version compatible with your FastAPI version:
+    ```text
+    starlette&lt;1.0.0
+    ```
+2.  **Verify Context Structure:** If you must use Starlette 1.0.0, ensure your `TemplateResponse` call is explicitly passing the context as a dictionary:
+    ```python
+    return templates.TemplateResponse(
+        request=request, 
+        name=&#34;item.html&#34;, 
+        context={&#34;id&#34;: id}  # Ensure this is a plain dict
+    )
+    ```
+    If you were previously relying on shorthand or implicit context passing, you may need to explicitly define the dictionary.
+
+Because FastAPI relies on `starlette.templating` directly, this is a dependency incompatibility issue between your installed versions of FastAPI and Starlette. This is not a bug in your code, but a result of a major breaking change in Starlette that requires a corresponding update in FastAPI. If you need to use Starlette 1.0.0, please watch for a FastAPI release that explicitly supports it.</pre></div>
+        
+        <div>
+      
+      <h3>Why "partial"</h3>
+      <p>Shows the correct new call form, but says the user&#39;s code is not at fault, blames a FastAPI incompatibility and mainly advises the pin the user already has. It never says that the old call form was removed.</p>
+      <p class="fine">Judged by an AI model (Claude Opus 5.6), not by a person.</p>
+      
+      
+</div>
+        
+      </div>
+      
+    
+    
+  
+  </section>
+
+
+
+  <p class="ask">This is a recording of saved runs. To ask your own question, <a href="https://github.com/pallavigowdaawork-prog/hindcast#run-it">run it locally</a>.</p>
+
+</main>
+
+</body>
+</html>
