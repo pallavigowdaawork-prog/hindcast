@@ -1,10 +1,13 @@
 import json
+import re
 
+import pytest
 from fastapi.testclient import TestClient
 
 from conftest import docs_of
 from hindcast import web
-from hindcast.chart import bands, compare, looked_up, sign_test, station
+from hindcast.chart import AGENTS, bands, compare, looked_up, sign_test, station
+from hindcast.export import export
 from hindcast.labels import Label, Verdict, answer_key
 from hindcast.model import Question, parse_time
 from hindcast.store import connect
@@ -97,3 +100,70 @@ def test_the_bands_are_split_at_the_release_date(db):
 def test_an_unscored_question_is_marked_so_whether_or_not_it_was_run():
     question = Question("o/r", 7, "t", "b", parse_time("2026-01-01T00:00:00+00:00"), "u")
     assert station(question, Label(7, "why"), None, {}).state == "not scored"
+
+
+def write_verdict(folder):
+    (folder / "labels" / "o-r.verdicts.yaml").write_text(
+        f'- {{key: "{answer_key(7, "Use Depends")}", verdict: solved, reason: Same advice., judge: a model}}\n',
+        encoding="utf-8")
+
+
+def saved_runs(folder, judged=True):
+    """A made-up project: question 7 is scored, question 8 is not."""
+    (folder / "labels").mkdir()
+    (folder / "labels" / "o-r.yaml").write_text(
+        "repo: o/r\nlabels:\n  - discussion: 7\n  - discussion: 8\n    unfindable: a later release\n", encoding="utf-8")
+    if judged:
+        write_verdict(folder)
+    db = connect()
+    for number in (7, 8):
+        db.execute("INSERT INTO question VALUES ('o/r', ?, 'A title', 'SECRETBODY of the asker', "
+                   "'2026-01-01T00:00:00+00:00', 'https://example.org/q', 1, 'SECRETANSWER', 'https://example.org/a')",
+                   (number,))
+        for agent in AGENTS:  # the baseline searches with the question itself, body and all
+            query = "A title\n\nSECRETBODY" if agent == "baseline" else "an ordinary query"
+            searches = json.dumps([{"query": query, "found": []}])
+            db.execute("INSERT INTO result VALUES ('o/r', ?, ?, 'Use Depends', 0, '[]', 'c', '0.1.0', 1, 0, ?, 0)",
+                       (agent, number, searches))
+    db.commit()
+
+
+def test_the_export_is_complete_in_itself_and_leaves_out_others_posts(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    saved_runs(tmp_path)
+    site = tmp_path / "site"
+    assert export(site) == 1 + 2 * len(AGENTS)
+    (site / "CNAME").write_text("not ours", encoding="utf-8")
+    assert export(site) == 1 + 2 * len(AGENTS)  # a second run replaces the first and nothing else
+    assert (site / "CNAME").read_text(encoding="utf-8") == "not ours"
+    for page in site.glob("*.html"):
+        text = page.read_text(encoding="utf-8")
+        links = re.findall(r'href="([^"]*)"', text) + re.findall(r"url\((fonts/[^)]*|/[^)]*)\)", text)
+        for link in (link for link in links if not link.startswith(("https://", "#"))):
+            assert not link.startswith("/") and (site / link.split("#")[0]).is_file(), link
+        assert "<script" not in text and "<textarea" not in text and "SECRET" not in text
+        assert "judged by an AI model" in text and "Read the accepted answer on GitHub" in text
+    local = TestClient(web.app).get("/?q=7").text
+    assert "SECRETBODY" in local and "<textarea" in local and 'href="?q=8&amp;agent=baseline#detail"' in local
+
+
+def test_the_export_writes_nothing_when_it_should_not(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    saved_runs(tmp_path, judged=False)
+    with pytest.raises(ValueError, match="not judged"):
+        export(tmp_path / "site")
+    assert not (tmp_path / "site").exists()
+    write_verdict(tmp_path)
+    connect().execute("DELETE FROM result WHERE number = 8").connection.commit()  # unscored, and now not run
+    with pytest.raises(ValueError, match="3 answers are not run"):
+        export(tmp_path / "site")
+    assert not (tmp_path / "site").exists()
+
+
+def test_the_export_does_not_write_into_somebody_elses_folder(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    saved_runs(tmp_path)
+    (tmp_path / "labels" / "index.html").write_text("mine", encoding="utf-8")
+    with pytest.raises(ValueError, match="nojekyll"):
+        export(tmp_path / "labels")
+    assert (tmp_path / "labels" / "index.html").read_text(encoding="utf-8") == "mine"

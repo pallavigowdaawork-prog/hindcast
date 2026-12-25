@@ -6,7 +6,11 @@ accepted answer, lets the agent search **only the documentation, code examples a
 question was asked**, and has what it says judged against that answer. It is a hindcast: a forecast for a day already past,
 checked against what happened. One repository so far, `fastapi/fastapi`.
 
-> **Status, 22 Dec 2026: early version.** One repository, 19 scored questions, verdicts by an AI model rather than a
+**Live: <https://pallavigowdaawork-prog.github.io/hindcast/>**, the saved results, read only. It has no ask box, and it
+links to each question and accepted answer on GitHub instead of reprinting them (agents' answers that repeat some of the
+asker's code are shown as they were). It is made with `hindcast export site` and published as plain files.
+
+> **Status: v0.1.0, released 24 Dec 2026.** One repository, 19 scored questions, verdicts by an AI model rather than a
 > person.
 
 ![The chart: one band per agent, one circle per question, each model's release date drawn as a weather front](docs/chart.png)

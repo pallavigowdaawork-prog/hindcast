@@ -30,29 +30,41 @@ templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
 
 @app.get("/", response_class=HTMLResponse)
 def home(request: Request, q: int | None = None, agent: str = DEFAULT_GEMINI):
-    context = {"gemini_on": bool(os.environ.get("GEMINI_API_KEY")), "ask_name": NAMES[ask_agent()], "cap": DAILY_ASK_CAP}
+    local = {"gemini_on": bool(os.environ.get("GEMINI_API_KEY")), "ask_name": NAMES[ask_agent()], "cap": DAILY_ASK_CAP,
+             "link": lambda number, name: f"?q={number}&agent={name}#detail"}
     try:
-        db = connect()
-        pairs, verdicts, answers = load_labelled(db), load_verdicts(), load_answers()
+        db, context = load_page()
     except LabelError as error:
-        return templates.TemplateResponse(request, "page.html", context | {"problem": str(error)})
+        return templates.TemplateResponse(request, "page.html", local | {"problem": str(error)})
+    context = select(db, context | local, q or context["opening"], agent) | {"asked_for": q}
+    return templates.TemplateResponse(request, "page.html", context)
+
+
+def load_page() -> tuple[sqlite3.Connection, dict]:
+    """What every page shows, whichever station is selected."""
+    db = connect()
+    pairs, verdicts, answers = load_labelled(db), load_verdicts(), load_answers()
     chart = bands(db, pairs, verdicts, answers)
-    agent = agent if agent in NAMES else DEFAULT_GEMINI
     judged = [s.judged for band in chart for s in band["stations"] if s.judged]
-    context |= {"chart": chart, "comparison": compare(chart[0], chart[1]), "agent": agent, "asked_for": q,
-                "judges": ", ".join(sorted({v.judge for v in judged}))}
     # open on something worth reading: a question the two models did not answer equally well
-    number = q or next((a.question.number for a, b in zip(chart[0]["stations"], chart[1]["stations"])
-                        if a.state != b.state), pairs[0][0].number)
-    for band in chart:
+    opening = next((a.question.number for a, b in zip(chart[0]["stations"], chart[1]["stations"])
+                    if a.state != b.state), pairs[0][0].number)
+    return db, {"chart": chart, "comparison": compare(chart[0], chart[1]), "opening": opening,
+                "judges": ", ".join(sorted({v.judge for v in judged}))}
+
+
+def select(db: sqlite3.Connection, context: dict, number: int, agent: str) -> dict:
+    """The page with one question and agent open."""
+    context = context | {"agent": agent if agent in NAMES else DEFAULT_GEMINI}
+    for band in context["chart"]:
         for station in band["stations"]:
-            if station.question.number == number and band["agent"] == agent:
+            if station.question.number == number and band["agent"] == context["agent"]:
                 row = db.execute("SELECT answer_body, answer_url FROM question WHERE number = ?", (number,)).fetchone()
                 context["detail"] = {
                     "station": station, "name": band["name"], "real": row["answer_body"], "real_url": row["answer_url"],
                     "body": clean_body(station.question.body),
                     "searches": looked_up(station.result) if station.result else []}
-    return templates.TemplateResponse(request, "page.html", context)
+    return context
 
 
 def ask_agent() -> str:
