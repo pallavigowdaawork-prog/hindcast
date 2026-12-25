@@ -6,7 +6,7 @@ import pytest
 from conftest import at, docs_of
 from hindcast import docs as docs_module, replay
 from hindcast.model import Answer
-from hindcast.docs import SOURCES, Docs, DocsError
+from hindcast.docs import LIBRARIES, Docs, DocsError
 from hindcast.store import connect
 
 
@@ -118,7 +118,7 @@ def test_camel_case_identifiers_are_found_by_their_words(db, repo):
 def test_the_examples_folder_is_searched_as_it_stood_then(db, repo):
     repo.commit(10, {"docs_src/app/tutorial001.py": "def read():\n    return 'walrus one'\n"})
     repo.commit(100, {"docs_src/app/tutorial001.py": "def read():\n    return 'walrus two'\n"})
-    docs = Docs(db, repo.path / ".git", SOURCES["fastapi/fastapi"])
+    docs = Docs(db, repo.path / ".git", LIBRARIES["fastapi/fastapi"].sources)
     assert ["one" in h.text for h in docs.search("walrus", at(50))] == [True]
     assert ["two" in h.text for h in docs.search("walrus", at(150))] == [True]
 
@@ -179,10 +179,10 @@ def test_two_searches_indexing_the_same_commit_at_once_both_answer(tmp_path, rep
     repo.commit(10, {"docs/a.md": "# A\ngecko"})
     both, real, results = threading.Barrier(2, timeout=30), docs_module.run_git, []
 
-    def run_git(git_dir, *args):
+    def run_git(git_dir, *args, **stdin):
         if args[0] == "cat-file":
             both.wait()  # each has seen that nothing is indexed yet
-        return real(git_dir, *args)
+        return real(git_dir, *args, **stdin)
 
     monkeypatch.setattr(docs_module, "run_git", run_git)
     connect(tmp_path / "shared.db").close()
@@ -199,3 +199,79 @@ def test_two_searches_indexing_the_same_commit_at_once_both_answer(tmp_path, rep
     for thread in threads:
         thread.join()
     assert results == [1, 1]
+
+
+RST = """.. _top:
+
+=========
+Overlined
+=========
+
+intro of it
+
+Underlined
+----------
+
+Example::
+
+    Not a title
+    ===========
+
+    def f():
+        pass
+
+======  =====
+name    value
+======  =====
+a       1
+======  =====
+
+=====
+Short
+==
+
+A line that
+runs on
+-------
+
+Last
+^^^^
+end
+"""
+
+
+def test_rst_is_split_at_its_titles_only():
+    sections = docs_module.split_sections("doc/build/a.rst", RST)
+    assert [h for h, _ in sections] == ["(intro)", "Overlined", "Underlined", "Last"]
+    assert sections[1][1].startswith("=========\nOverlined\n=========") and "=====\nOverlined" not in sections[0][1]
+    assert "Not a title" in sections[2][1] and "a       1" in sections[2][1] and "runs on" in sections[2][1]
+
+
+def test_an_unknown_repository_is_an_error_that_names_the_four(db):
+    with pytest.raises(DocsError, match="fastapi/fastapi, fastapi/typer, Kludex/starlette, sqlalchemy/sqlalchemy"):
+        docs_module.docs_for(db, "o/r")
+
+
+def test_long_rst_sections_are_cut_at_blank_lines_and_keep_their_heading():
+    paragraphs = [f"paragraph {n} " + "word " * 100 for n in range(9)] + ["long " * 600]
+    text = "Title\n=====\n\n" + "\n\n".join(paragraphs)
+    pieces = docs_module.split_sections("doc/build/a.rst", text)
+    assert {h for h, _ in pieces} == {"Title"} and len(pieces) > 3
+    assert all(len(t) <= 2000 for _, t in pieces[:-1]) and pieces[-1][1].strip() == paragraphs[-1].strip()
+    assert " ".join(t for _, t in pieces).split() == text.split()
+    assert len(docs_module.split_sections("docs/a.md", "# Title\n\n" + "\n\n".join(paragraphs))) == 1
+
+
+def test_without_a_version_string_the_last_tag_before_the_question_counts(db, repo, tmp_path, monkeypatch):
+    repo.commit(10, {"docs/a.md": "# A", "src/__init__.py": "from ._version import __version__\n"})
+    repo.git("tag", "v1.2.0")
+    bare = tmp_path / "bare.git"
+    docs_module.git("clone", "--bare", "--quiet", str(repo.path), str(bare))
+    repo.commit(20, {"docs/b.md": "# B"})
+    repo.commit(100, {"docs/c.md": "# C"})
+    repo.git("tag", "1.3.0")
+    repo.git("tag", "1.2.5", "HEAD~1")  # a tag added to a commit the clone would fetch anyway
+    monkeypatch.setattr(docs_module, "clone_dir", lambda name: bare)
+    docs_module.sync_clone("Kludex/starlette")
+    docs = Docs(db, bare, [("docs/", ".md")], "src/__init__.py")
+    assert [docs.version(at(second)) for second in (15, 50, 150)] == ["1.2.0", "1.2.5", "1.3.0"]

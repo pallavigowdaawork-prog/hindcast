@@ -5,18 +5,21 @@ from pathlib import Path
 
 from .agents import DEFAULT_GEMINI
 from .chart import NAMES
-from .web import load_page, select, templates
+from .docs import LIBRARIES
+from .web import load_page, select, short, templates
 
 FONTS = Path(__file__).parent / "fonts"
 MARKER = ".nojekyll"  # GitHub Pages wants it, and it marks a folder as one we may write into again
-PAGE = re.compile(rf"(index|\d+-({'|'.join(map(re.escape, NAMES))}))\.html")
+SHORT = "|".join(short(repo) for repo in LIBRARIES)
+# the short name is optional so that a re-export also removes the pages of the one-repository version
+PAGE = re.compile(rf"(index|(({SHORT})-)?\d+-({'|'.join(map(re.escape, NAMES))}))\.html")
 
 
 def export(folder: Path) -> int:
     """Write index.html and one page per question and agent; returns the number of pages."""
     db, context = load_page()
     stations = [(band["agent"], s) for band in context["chart"] for s in band["stations"]]
-    unfinished = [f"{agent} on {s.question.number}" for agent, s in stations
+    unfinished = [f"{agent} on {s.question.repo} {s.question.number}" for agent, s in stations
                   if s.result is None or s.state == "not judged yet"]
     if unfinished:
         raise ValueError(f"nothing exported: {len(unfinished)} answers are not run or not judged yet "
@@ -24,11 +27,15 @@ def export(folder: Path) -> int:
     if folder.exists() and (not folder.is_dir() or any(folder.iterdir()) and not (folder / MARKER).exists()):
         raise ValueError(f"nothing exported: {folder} is not an empty folder or an earlier export (no {MARKER})")
 
-    context |= {"hosted": True, "link": lambda number, agent: f"{number}-{agent}.html#detail"}
+    name = lambda question, agent: f"{short(question.repo)}-{question.number}-{agent}.html"
+    context |= {"hosted": True, "link": lambda question, agent: f"{name(question, agent)}#detail"}
     template = templates.get_template("page.html")
-    pages = {"index.html": template.render(select(db, context, context["opening"], DEFAULT_GEMINI) | {"index": True})}
-    for agent, s in stations:
-        pages[f"{s.question.number}-{agent}.html"] = template.render(select(db, context, s.question.number, agent))
+    pages = {"index.html": template.render(select(db, context, *context["opening"], DEFAULT_GEMINI) | {"index": True})}
+    for band in context["chart"]:
+        asked, agent = band["stations"], band["agent"]
+        for before, s, after in zip([None, *asked], asked, [*asked[1:], None]):
+            shown = select(db, context, s.question.repo, s.question.number, agent)
+            pages[name(s.question, agent)] = template.render(shown | {"before": before, "after": after})
 
     folder.mkdir(parents=True, exist_ok=True)
     (folder / MARKER).touch()

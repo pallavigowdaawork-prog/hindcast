@@ -99,7 +99,10 @@ a maintainer's ruling, another library's behaviour). Those are not scored, which
 - **The time rule** is in `docs.py` (`Docs.commit_at`): for a question asked at T it walks the default branch's
   first-parent history oldest to newest and stops at the first commit not strictly older than T. Search (SQLite FTS5)
   only sees files at the commit before that point, and an agent gets a `search` function already bound to it.
-- Searched: `docs/en/docs/**/*.md`, `fastapi/**/*.py` and the examples in `docs_src/**/*.py`, split by heading,
+- Searched, for a question about one of four libraries, only that library's repository:
+  `fastapi/fastapi` (`docs/en/docs/**/*.md`, `fastapi/**/*.py`, `docs_src/**/*.py`), `fastapi/typer` (`docs/**/*.md`,
+  `typer/**/*.py`, `docs_src/**/*.py`), `Kludex/starlette` (`docs/**/*.md`, `starlette/**/*.py`) and
+  `sqlalchemy/sqlalchemy` (`doc/build/**/*.rst`, `lib/sqlalchemy/**/*.py`, `examples/**/*.py`), split by heading,
   function and class. Each commit has an index of its own, so how passages rank depends on that commit alone.
 - The models pick their own searches (at most 5) and then answer, through the Interactions API with `store=False`,
   thinking `minimal`, and no tools but those two. They may also use what they learned in training, which is why
@@ -107,8 +110,8 @@ a maintainer's ruling, another library's behaviour). Those are not scored, which
 - `labels/fastapi-fastapi.yaml` lists the questions, and why any of them is not scored. `hindcast sheet` writes the
   blind sheet; `labels/fastapi-fastapi.verdicts.yaml` holds a verdict per answer, keyed by a hash of the question number
   and the exact answer text.
-- A crossed circle means the answer names a FastAPI release that did not exist when the question was asked. None of
-  the saved answers does.
+- A crossed circle means the answer names a release of the library, written right after its name, that did not exist
+  when the question was asked. None of the saved answers does.
 
 ## Known limits
 
@@ -119,6 +122,7 @@ a maintainer's ruling, another library's behaviour). Those are not scored, which
   does the opposite and hides documentation that was there. An AI agent checked the 24 questions and found none
   affected.
 - Many examples in `docs_src/` come in near-identical variants, which can take several of the eight search results.
-- Starlette, Pydantic and other discussions are not searched, and some answers live there.
+- Other libraries' docs, code and discussions are not searched for a question (Pydantic's, for one), and some answers
+  live there.
 
 The typefaces in `src/hindcast/fonts/` are Overpass and Overpass Mono, under the SIL Open Font License beside them.

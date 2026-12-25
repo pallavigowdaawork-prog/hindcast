@@ -14,8 +14,8 @@ from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, Field
 
 from .agents import DEFAULT_GEMINI, AgentError, QuotaExhausted, get_agent
-from .chart import NAMES, bands, compare, looked_up
-from .docs import DocsError, docs_for
+from .chart import NAMES, bands, by_library, compare, looked_up
+from .docs import LIBRARIES, DocsError, docs_for
 from .labels import LabelError, load_answers, load_labelled, load_verdicts
 from .model import clean_body
 from .store import connect
@@ -28,15 +28,22 @@ app.mount("/fonts", StaticFiles(directory=Path(__file__).parent / "fonts"), name
 templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
 
 
+def short(repo: str) -> str:
+    """What links and file names call a repository."""
+    return repo.split("/")[1]
+
+
 @app.get("/", response_class=HTMLResponse)
-def home(request: Request, q: int | None = None, agent: str = DEFAULT_GEMINI):
+def home(request: Request, repo: str | None = None, q: int | None = None, agent: str = DEFAULT_GEMINI):
     local = {"gemini_on": bool(os.environ.get("GEMINI_API_KEY")), "ask_name": NAMES[ask_agent()], "cap": DAILY_ASK_CAP,
-             "link": lambda number, name: f"?q={number}&agent={name}#detail"}
+             "link": lambda question, name: f"?repo={short(question.repo)}&q={question.number}&agent={name}#detail"}
     try:
         db, context = load_page()
-    except LabelError as error:
+    except (LabelError, DocsError) as error:
         return templates.TemplateResponse(request, "page.html", local | {"problem": str(error)})
-    context = select(db, context | local, q or context["opening"], agent) | {"asked_for": q}
+    named = {short(full): full for full in LIBRARIES}
+    opened = context["opening"] if q is None else (named.get(repo or short(REPO)), q)  # old links carry no repo
+    context = select(db, context | local, *opened, agent) | {"asked_for": q}
     return templates.TemplateResponse(request, "page.html", context)
 
 
@@ -47,19 +54,20 @@ def load_page() -> tuple[sqlite3.Connection, dict]:
     chart = bands(db, pairs, verdicts, answers)
     judged = [s.judged for band in chart for s in band["stations"] if s.judged]
     # open on something worth reading: a question the two models did not answer equally well
-    opening = next((a.question.number for a, b in zip(chart[0]["stations"], chart[1]["stations"])
-                    if a.state != b.state), pairs[0][0].number)
-    return db, {"chart": chart, "comparison": compare(chart[0], chart[1]), "opening": opening,
-                "judges": ", ".join(sorted({v.judge for v in judged}))}
+    first = next((a.question for a, b in zip(chart[0]["stations"], chart[1]["stations"]) if a.state != b.state),
+                 pairs[0][0])
+    return db, {"chart": chart, "comparison": compare(chart[0], chart[1]), "opening": (first.repo, first.number),
+                "table": by_library(chart), "judges": ", ".join(sorted({v.judge for v in judged}))}
 
 
-def select(db: sqlite3.Connection, context: dict, number: int, agent: str) -> dict:
+def select(db: sqlite3.Connection, context: dict, repo: str | None, number: int, agent: str) -> dict:
     """The page with one question and agent open."""
     context = context | {"agent": agent if agent in NAMES else DEFAULT_GEMINI}
     for band in context["chart"]:
         for station in band["stations"]:
-            if station.question.number == number and band["agent"] == context["agent"]:
-                row = db.execute("SELECT answer_body, answer_url FROM question WHERE number = ?", (number,)).fetchone()
+            if (station.question.repo, station.question.number) == (repo, number) and band["agent"] == context["agent"]:
+                row = db.execute("SELECT answer_body, answer_url FROM question WHERE repo = ? AND number = ?",
+                                 (repo, number)).fetchone()
                 context["detail"] = {
                     "station": station, "name": band["name"], "real": row["answer_body"], "real_url": row["answer_url"],
                     "body": clean_body(station.question.body),

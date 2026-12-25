@@ -6,7 +6,8 @@ from dataclasses import dataclass
 from math import comb
 
 from .agents import GEMINI_MODELS, RELEASED
-from .labels import VERDICTS, Label, Verdict, answer_key, future_releases
+from .docs import library
+from .labels import VERDICTS, Label, Verdict, answer_key, future_releases, slug
 from .model import Question
 
 AGENTS = [*GEMINI_MODELS, "baseline"]
@@ -25,6 +26,10 @@ class Station:
     future: list[str]  # releases named in the answer that did not exist when the question was asked
 
     @property
+    def library(self) -> str:
+        return library(self.question.repo).name
+
+    @property
     def verdict(self) -> str | None:
         """None for a station that counts nowhere: not run, not judged, or not scored."""
         return self.judged.verdict if self.judged else None
@@ -38,11 +43,13 @@ class Station:
         return SHOWN[self.verdict] if self.verdict else "not judged yet"
 
 
-def station(question: Question, label: Label, result: sqlite3.Row | None, verdicts: dict[str, Verdict]) -> Station:
+def station(question: Question, label: Label, result: sqlite3.Row | None, verdicts: dict[tuple[str, str], Verdict]) -> Station:
     if result is None:
         return Station(question, label, None, None, [])
-    judged = None if label.unfindable else verdicts.get(answer_key(question.number, result["answer"]))
-    return Station(question, label, result, judged, future_releases(result["answer"], result["docs_version"]))
+    key = (slug(question.repo), answer_key(question.number, result["answer"]))
+    judged = None if label.unfindable else verdicts.get(key)
+    future = future_releases(result["answer"], library(question.repo).name, result["docs_version"])
+    return Station(question, label, result, judged, future)
 
 
 def tally(stations: list[Station]) -> dict:
@@ -58,14 +65,14 @@ def saved(answer: str | None) -> dict | None:
     return None if answer is None else {"answer": answer, "docs_commit": None, "docs_version": None, "searches": None}
 
 
-def bands(db: sqlite3.Connection, pairs: list[tuple[Question, Label]], verdicts: dict[str, Verdict],
-          answers: dict[tuple[str, int], str] | None = None) -> list[dict]:
+def bands(db: sqlite3.Connection, pairs: list[tuple[Question, Label]], verdicts: dict[tuple[str, str], Verdict],
+          answers: dict[tuple[str, str, int], str] | None = None) -> list[dict]:
     results = {(r["repo"], r["agent"], r["number"]): r for r in db.execute("SELECT * FROM result")}
     answers = answers or {}
     ordered = sorted(pairs, key=lambda pair: pair[0].asked_at)
     chart = []
     for agent in AGENTS:
-        stations = [station(q, label, results.get((q.repo, agent, q.number)) or saved(answers.get((agent, q.number))),
+        stations = [station(q, label, results.get((q.repo, agent, q.number)) or saved(answers.get((slug(q.repo), agent, q.number))),
                             verdicts) for q, label in ordered]
         released = RELEASED.get(agent)
         sides = [stations] if released is None else [[s for s in stations if s.question.asked_at < released],
@@ -73,6 +80,13 @@ def bands(db: sqlite3.Connection, pairs: list[tuple[Question, Label]], verdicts:
         chart.append({"agent": agent, "name": NAMES[agent], "released": released, "stations": stations,
                       "sides": [{"stations": side, "tally": tally(side)} for side in sides]})
     return chart
+
+
+def by_library(chart: list[dict]) -> list[dict]:
+    """The same counts again, one library at a time."""
+    names = dict.fromkeys(s.library for s in chart[0]["stations"])
+    return [{"library": name, "rows": [(band["name"], tally([s for s in band["stations"] if s.library == name]))
+                                       for band in chart]} for name in sorted(names)]
 
 
 def sign_test(wins: int, losses: int) -> float:

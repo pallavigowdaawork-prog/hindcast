@@ -4,7 +4,7 @@ import json
 import sqlite3
 
 from .agents import QUESTION_CHARS
-from .labels import LABELS_DIR, answer_key, load_labelled, load_verdicts, read_answers
+from .labels import LABELS_DIR, answer_key, load_labelled, load_verdicts, read_answers, slug
 
 
 def blind_sheet(db: sqlite3.Connection) -> str:
@@ -19,10 +19,10 @@ def blind_sheet(db: sqlite3.Connection) -> str:
                               (question.repo, number)).fetchone()[0]
         answers = {answer_key(number, row["answer"]): row["answer"] for row in
                    db.execute("SELECT answer FROM result WHERE repo = ? AND number = ?", (question.repo, number))}
-        answers = {key: text for key, text in answers.items() if key not in judged}
+        answers = {key: text for key, text in answers.items() if (slug(question.repo), key) not in judged}
         if not answers:
             continue
-        parts += [f"## Question {number}, asked {question.asked_at:%d %b %Y}", "### The question",
+        parts += [f"## Question {number} in {question.repo}, asked {question.asked_at:%d %b %Y}", "### The question",
                   _fenced(question.text[:QUESTION_CHARS]), "### Accepted answer", _fenced(accepted)]
         for key in sorted(answers):
             parts += [f"### Answer {key}", _fenced(answers[key])]
@@ -39,7 +39,7 @@ def save_answers(db: sqlite3.Connection) -> str:
         repos.setdefault(question.repo, []).extend([] if label.unfindable else [question])
     saved = kept = 0
     for repo, questions in repos.items():
-        path = LABELS_DIR / f"{repo.replace('/', '-')}.answers.jsonl"
+        path = LABELS_DIR / f"{slug(repo)}.answers.jsonl"
         urls = {q.number: q.url for q in questions}
         entries = {(e["number"], e["agent"]): e for e in (read_answers(path) if path.exists() else [])
                    if e["number"] in urls}
