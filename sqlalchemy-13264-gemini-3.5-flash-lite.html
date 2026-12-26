@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>Is there a nicer way to have a session preserve it&#39;s connection over it&#39;s entire context? (Gemini 3.5 Flash-Lite) - hindcast</title>
+<meta name="description" content="Gemini 3.5 Flash-Lite on a real SQLAlchemy question, searching only what existed that day: partial. Is there a nicer way to have a session preserve it&#39;s connection over it&#39;s entire context?">
+
+<style>/* Printed synoptic chart: pale paper, fine blue isobars, black station symbols, red and blue fronts. */
+@font-face { font-family: Overpass; src: url(fonts/overpass-latin-400-normal.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: Overpass; font-weight: 700; src: url(fonts/overpass-latin-700-normal.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: "Overpass Mono"; src: url(fonts/overpass-mono-latin-400-normal.woff2) format("woff2"); font-display: swap; }
+:root {
+  --paper: #eef2ec; --sheet: #f8faf6; --ink: #15202b; --soft: #4a5866; --iso: #9bbbd6;
+  --cold: #0b56b8; --warm: #c1272d; --link: #0b4f9c;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --paper: #101a24; --sheet: #16232f; --ink: #e6eef3; --soft: #a9bac8; --iso: #2f4d68;
+          --cold: #79b4ff; --warm: #ff8a80; --link: #9ccaff; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); overflow-wrap: anywhere;
+       font: 17px/1.45 Overpass, sans-serif; }
+.skip { position: absolute; left: -999rem; }
+.skip:focus { position: static; display: inline-flex; align-items: center; min-height: 44px; margin: .5rem 1rem; }
+header, main { max-width: 78rem; margin: 0 auto; padding: 0 1rem; }
+header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 1.5rem; padding-top: 1.25rem; }
+h1 { margin: 0; font-size: 2.6rem; }
+header p { margin: 0; font-size: 1.25rem; max-width: 46rem; }
+h2 { font-size: 1.3rem; margin: 1.2rem 0 .4rem; }
+h3 { font-size: 1rem; font-weight: normal; color: var(--soft); margin: .6rem 0 .2rem; }
+a { color: var(--link); }
+:focus-visible { outline: 3px solid var(--warm); outline-offset: 2px; }
+code, pre { font: .85em/1.45 "Overpass Mono", monospace; }
+pre { white-space: pre-wrap; margin: 0; padding: .75rem; background: var(--sheet); border: 1px solid var(--iso);
+      max-height: 26rem; overflow: auto; }
+.verdict { font-size: 1.35rem; margin: 1rem 0 0; font-variant-numeric: tabular-nums; }
+.fine { color: var(--soft); font-size: .92rem; margin: .3rem 0; }
+.state { border: 2px dashed var(--soft); padding: .75rem 1rem; }
+
+.chart { border: 2px solid var(--ink); padding: .5rem 1rem 1rem; margin-top: .8rem; background: var(--sheet)
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='160' fill='none' stroke='%237aa3c8' stroke-opacity='.35'%3E%3Cpath d='M0 30C90 0 150 70 240 45S360 0 420 30M0 80C70 55 170 125 260 95S370 55 420 80M0 135C100 105 160 165 250 145S350 110 420 135'/%3E%3C/svg%3E"); }
+ul, ol { padding: 0; margin: 0; list-style: none; }
+.key { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; font-size: .9rem; padding-bottom: .4rem; border-bottom: 1px solid var(--iso); }
+.key li { display: flex; align-items: center; gap: .35rem; }
+.sides.split { display: grid; grid-template-columns: 1fr 5.5rem 1fr; }
+.side ol { display: flex; flex-wrap: wrap; }
+.station { display: flex; align-items: center; justify-content: center; width: 28px; height: 30px;
+           color: var(--ink); border: 2px solid transparent; }
+a.station:hover { border-color: var(--iso); }
+.station[aria-current], .station:target { border-color: var(--ink); background: var(--paper); }
+.month { display: flex; align-items: center; padding: 0 2px 0 6px; font-size: .75rem; color: var(--soft);
+         border-left: 1px solid var(--soft); margin: 3px 0; }
+@media (pointer: coarse) { .station { width: 44px; height: 44px; } }
+.ring { fill: var(--sheet); stroke: var(--ink); stroke-width: 1.8; }
+.dashed { stroke-dasharray: 3 2.6; }
+.faint { fill: none; stroke: var(--soft); stroke-width: 1; }
+.ink { fill: var(--ink); }
+.cross { stroke: var(--warm); stroke-width: 2.4; }
+.bar { stroke: var(--ink); stroke-width: 2; }
+.counts { display: flex; flex-wrap: wrap; gap: 0 1rem; margin: .2rem 0 0; font-variant-numeric: tabular-nums; }
+.aside { color: var(--soft); }
+.libraries { width: 100%; max-width: 46rem; margin-top: 1rem; border-collapse: collapse; overflow-wrap: normal;
+             font-size: .9rem; font-variant-numeric: tabular-nums; }
+.libraries caption { text-align: left; color: var(--soft); }
+.libraries th, .libraries td { padding: .2rem .25rem; border-bottom: 1px solid var(--iso); text-align: right; font-weight: normal; }
+.libraries th:first-child { text-align: left; }
+.libraries [scope="rowgroup"] { font-weight: 700; padding-top: .6rem; }
+
+/* cold front: blue line with triangles; warm front: red line with half discs */
+.front { position: relative; display: flex; align-items: center; justify-content: center; color: var(--cold); }
+.warm .front { color: var(--warm); }
+.front::before, .front::after { content: ""; position: absolute; }
+.front::before { top: 0; bottom: 0; left: .7rem; border-left: 3px solid; }
+.front::after { top: 0; bottom: 0; left: calc(.7rem + 3px); width: 11px; background: currentColor;
+  clip-path: polygon(0 6%, 100% 14%, 0 22%, 0 40%, 100% 48%, 0 56%, 0 74%, 100% 82%, 0 90%, 0 90%, 0 6%); }
+.warm .front::after { clip-path: none; background: radial-gradient(circle at 0 50%, currentColor 10px, transparent 11px) 0 0 / 11px 34px repeat-y; }
+.front span { font-size: .8rem; text-align: center; padding-left: 1.6rem; }
+
+.detail nav { display: flex; flex-wrap: wrap; gap: .5rem; margin: .5rem 0; }
+.detail nav a, button { display: inline-flex; align-items: center; min-height: 44px; padding: 0 .9rem; border: 2px solid var(--ink);
+  background: none; color: var(--ink); font: inherit; text-decoration: none; cursor: pointer; }
+.detail nav a[aria-current], button { background: var(--ink); color: var(--paper); }
+button:disabled { opacity: .5; cursor: wait; }
+.out { display: flex; flex-wrap: wrap; gap: 0 1.5rem; margin: .3rem 0; }
+.out a { display: inline-flex; align-items: center; min-height: 44px; }
+summary { min-height: 44px; display: flex; align-items: center; gap: .5rem; cursor: pointer; }
+summary::before { content: "+"; width: 1ch; font-weight: bold; }  /* flex hides the browser's own marker */
+details[open] > summary::before { content: "\2212"; }
+.searches ul { font-size: .9rem; padding: 0 0 .5rem 1.2rem; }
+.columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 1rem; }
+.ask { border-top: 2px solid var(--ink); margin-top: 1.5rem; padding-bottom: 3rem; }
+p.ask { padding-top: .8rem; }
+textarea { display: block; width: 100%; margin: .3rem 0 .6rem; padding: .6rem; font: inherit; color: var(--ink);
+           background: var(--sheet); border: 2px solid var(--soft); }
+
+@media (max-width: 40rem) { .libraries td:last-child, .libraries thead th:last-child { padding-left: .8rem; } }
+@media (max-width: 62rem) {
+  .sides.split { grid-template-columns: 1fr; }
+  .front { min-height: 2.2rem; justify-content: flex-start; }
+  .front::before { left: 0; right: 0; top: .2rem; bottom: auto; border-left: 0; border-top: 3px solid; }
+  .front::after { left: 0; right: 0; top: calc(.2rem + 3px); bottom: auto; width: auto; height: 9px;
+    clip-path: none; background: linear-gradient(135deg, currentColor 25%, transparent 25%) 0 0 / 34px 18px repeat-x,
+                                 linear-gradient(225deg, currentColor 25%, transparent 25%) 0 0 / 34px 18px repeat-x; }
+  .warm .front::after { background: radial-gradient(circle at 50% 0, currentColor 8px, transparent 9px) 0 0 / 34px 9px repeat-x; }
+  .front span { padding: .9rem 0 0; }
+}</style>
+</head>
+<body>
+
+
+<a class="skip" href="#detail">Skip to the selected question</a>
+
+
+
+
+
+<header>
+  <h1>hindcast</h1>
+  <p>Real questions people asked about Python libraries, replayed to an AI that could only search the docs, examples and code <em>as they stood that day</em>.</p>
+</header>
+
+<main>
+
+  
+  
+  <nav class="out" aria-label="Questions">
+    <a href="index.html#at-sqlalchemy-13264-gemini-3.5-flash-lite">Back to the chart</a>
+    <a href="typer-1718-gemini-3.5-flash-lite.html#detail" title="BUG: typer.Option parameters treated as boolean flags with Click &gt;= 8.3.0">Previous question</a>
+    <a href="sqlalchemy-13267-gemini-3.5-flash-lite.html#detail" title="Preventing sqlalchemy from escaping a regexp in generated SQL">Next question</a>
+  </nav>
+  <p class="fine">Every verdict is judged by an AI model (Claude Opus 5.6), not by a person.</p>
+  
+
+  <section id="detail" tabindex="-1" class="detail" aria-label="The selected question">
+  
+    
+    <h2><a href="https://github.com/sqlalchemy/sqlalchemy/discussions/13264">Is there a nicer way to have a session preserve it&#39;s connection over it&#39;s entire context?</a></h2>
+    <p class="fine">SQLAlchemy discussion 13264. Asked 27 Apr 2026, 16:19 UTC; Gemini 3.5 Flash-Lite saw commit <code>ec07581c43</code> (SQLAlchemy 2.1.0b3)</p>
+    <nav aria-label="Agent">
+      <a href="sqlalchemy-13264-gemini-3.1-flash-lite.html#detail" >Gemini 3.1 Flash-Lite</a><a href="sqlalchemy-13264-gemini-3.5-flash-lite.html#detail" aria-current="true">Gemini 3.5 Flash-Lite</a><a href="sqlalchemy-13264-baseline.html#detail" >Top search hit, no model</a>
+    </nav>
+    
+    <p class="out"><a href="https://github.com/sqlalchemy/sqlalchemy/discussions/13264">Read the question on GitHub</a> <a href="https://github.com/sqlalchemy/sqlalchemy/discussions/13264#discussioncomment-16731669">Read the accepted answer on GitHub</a></p>
+    <p class="fine">Links, not copies: those two posts belong to the people who wrote them.</p>
+    
+    
+      <h3>What it looked up</h3>
+      
+      <ol class="searches">
+      
+        <li><details><summary><span><q>connection keep connection session commit expire_on_commit</q>: 8 passages</span></summary>
+          <ul><li>doc/build/orm/extensions/asyncio.rst &gt; Synopsis - ORM</li><li>doc/build/orm/join_conditions.rst &gt; viewonly=True collections / attributes do not get re-queried until expired</li><li>doc/build/orm/extensions/asyncio.rst &gt; Preventing Implicit IO when Using AsyncSession</li><li>doc/build/errors.rst &gt; Parent instance &lt;x&gt; is not bound to a Session; (lazy load/deferred load/refresh/etc.) operation cannot proceed</li><li>lib/sqlalchemy/orm/session.py &gt; __init__</li><li>doc/build/orm/session_basics.rst &gt; Committing</li><li>lib/sqlalchemy/ext/asyncio/session.py &gt; __init__</li><li>doc/build/orm/session_basics.rst &gt; Committing</li></ul></details></li>
+      
+        <li><details><summary><span><q>session external transaction connection bind session.begin_nested</q>: 8 passages</span></summary>
+          <ul><li>lib/sqlalchemy/orm/session.py &gt; _connection_for_bind</li><li>doc/build/orm/session_transaction.rst &gt; Joining a Session into an External Transaction (such as for test suites)</li><li>doc/build/changelog/whatsnew_20.rst &gt; New transaction join modes for ``Session``</li><li>lib/sqlalchemy/engine/base.py &gt; begin_nested</li><li>lib/sqlalchemy/orm/session.py &gt; _begin</li><li>lib/sqlalchemy/orm/session.py &gt; begin</li><li>doc/build/orm/session_transaction.rst &gt; Nested Transaction</li><li>lib/sqlalchemy/orm/scoping.py &gt; begin</li></ul></details></li>
+      
+        <li><details><summary><span><q>session.flush() flush without commit keep connection open</q>: 8 passages</span></summary>
+          <ul><li>doc/build/faq/sessions.rst &gt; &#34;This Session&#39;s transaction has been rolled back due to a previous exception during flush.&#34; (or similar)</li><li>doc/build/faq/sessions.rst &gt; But why isn&#39;t the one automatic call to ROLLBACK enough?  Why must I ROLLBACK again?</li><li>doc/build/orm/join_conditions.rst &gt; viewonly=True collections / attributes do not get re-queried until expired</li><li>lib/sqlalchemy/orm/session.py &gt; _prepare_impl</li><li>doc/build/orm/session_basics.rst &gt; Committing</li><li>doc/build/orm/session_basics.rst &gt; When do I construct a :class:`.Session`, when do I commit it, and when do I close it?</li><li>lib/sqlalchemy/orm/events.py &gt; before_commit</li><li>doc/build/tutorial/orm_data_manipulation.rst &gt; Flushing</li></ul></details></li>
+      
+      </ol>
+      
+      <div class="columns">
+        <div><h3>Its answer: partial</h3><pre>Yes, the pattern you mentioned (`Session(bind=connection)`) or using an explicitly managed connection and transaction is indeed the intended approach in SQLAlchemy when you need to strictly tie a session&#39;s lifetime to a specific connection/transaction and prevent `session.commit()` from returning the connection to the pool.
+
+However, to avoid the verbose nested `with` statement, you can simplify it by obtaining the connection and transaction from the engine *outside* the session context, and then pass that connection to the `Session`. 
+
+For example, using `engine.connect()` along with `connection.begin()`:
+
+```python
+with engine.connect() as conn, conn.begin():
+    with Session(bind=conn) as session:
+        candidates = sa.select(db.Item).where(func.pg_try_advisory_lock(8888, db.Item.id)).cte()
+        items = session.scalars(sa.update(db.Item).values(started_at=func.now()).where(db.Item.id == candidates.c.id))
+        
+        # session.commit() commits the transaction on the connection 
+        # but does NOT release the connection back to the pool because it&#39;s 
+        # managed by the outer `with engine.connect() as conn` context.
+        session.commit()
+        
+        for item in items:
+            item.foo = &#34;hello&#34;
+        
+        session.commit()
+    
+    # Optional: explicitly release/cleanup the advisory lock here before 
+    # the connection context closes and returns the connection to the pool.
+    conn.execute(sa.text(&#34;SELECT pg_advisory_unlock(8888)&#34;))
+```
+
+### Key points:
+1. **Outer connection context (`with engine.connect() as conn`)**: Keeps the single connection checked out for the entire block and ensures it is only returned to the pool at the very end.
+2. **`session.commit()`**: Commits the transaction currently active on the bound connection without closing the connection itself (since it was externally provided).
+3. **Lock Cleanup**: Because the connection stays alive across multiple `session.commit()` calls, you must explicitly release the advisory lock (e.g., via `pg_advisory_unlock` or a connection event/teardown hook) before exiting the outer `with` block.`,know:true,sources:[</pre></div>
+        
+        <div>
+      
+      <h3>Why "partial"</h3>
+      <p>Binding the Session to an engine connection is right, but with the outer conn.begin() and the default join mode session.commit() does not really commit as claimed; join_transaction_mode is missing, and the one-argument unlock does not match the two-key lock.</p>
+      <p class="fine">Judged by an AI model (Claude Opus 5.6), not by a person.</p>
+      
+      
+</div>
+        
+      </div>
+      
+    
+    
+  
+  </section>
+
+
+
+  <p class="ask">This is a recording of saved runs. To ask your own question, <a href="https://github.com/pallavigowdaawork-prog/hindcast#run-it">run it locally</a>.</p>
+
+</main>
+
+</body>
+</html>

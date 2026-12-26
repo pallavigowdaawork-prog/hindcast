@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>WebSocket routes bypass CORS and have no built-in Origin/Host validation (CSWSH, DNS rebinding): add TrustedOriginMiddleware or document the pattern? (Gemini 3.1 Flash-Lite) - hindcast</title>
+<meta name="description" content="Gemini 3.1 Flash-Lite on a real FastAPI question, searching only what existed that day: solved. WebSocket routes bypass CORS and have no built-in Origin/Host validation (CSWSH, DNS rebinding): add TrustedOriginMiddleware or document the pattern?">
+
+<style>/* Printed synoptic chart: pale paper, fine blue isobars, black station symbols, red and blue fronts. */
+@font-face { font-family: Overpass; src: url(fonts/overpass-latin-400-normal.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: Overpass; font-weight: 700; src: url(fonts/overpass-latin-700-normal.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: "Overpass Mono"; src: url(fonts/overpass-mono-latin-400-normal.woff2) format("woff2"); font-display: swap; }
+:root {
+  --paper: #eef2ec; --sheet: #f8faf6; --ink: #15202b; --soft: #4a5866; --iso: #9bbbd6;
+  --cold: #0b56b8; --warm: #c1272d; --link: #0b4f9c;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --paper: #101a24; --sheet: #16232f; --ink: #e6eef3; --soft: #a9bac8; --iso: #2f4d68;
+          --cold: #79b4ff; --warm: #ff8a80; --link: #9ccaff; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); overflow-wrap: anywhere;
+       font: 17px/1.45 Overpass, sans-serif; }
+.skip { position: absolute; left: -999rem; }
+.skip:focus { position: static; display: inline-flex; align-items: center; min-height: 44px; margin: .5rem 1rem; }
+header, main { max-width: 78rem; margin: 0 auto; padding: 0 1rem; }
+header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 1.5rem; padding-top: 1.25rem; }
+h1 { margin: 0; font-size: 2.6rem; }
+header p { margin: 0; font-size: 1.25rem; max-width: 46rem; }
+h2 { font-size: 1.3rem; margin: 1.2rem 0 .4rem; }
+h3 { font-size: 1rem; font-weight: normal; color: var(--soft); margin: .6rem 0 .2rem; }
+a { color: var(--link); }
+:focus-visible { outline: 3px solid var(--warm); outline-offset: 2px; }
+code, pre { font: .85em/1.45 "Overpass Mono", monospace; }
+pre { white-space: pre-wrap; margin: 0; padding: .75rem; background: var(--sheet); border: 1px solid var(--iso);
+      max-height: 26rem; overflow: auto; }
+.verdict { font-size: 1.35rem; margin: 1rem 0 0; font-variant-numeric: tabular-nums; }
+.fine { color: var(--soft); font-size: .92rem; margin: .3rem 0; }
+.state { border: 2px dashed var(--soft); padding: .75rem 1rem; }
+
+.chart { border: 2px solid var(--ink); padding: .5rem 1rem 1rem; margin-top: .8rem; background: var(--sheet)
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='160' fill='none' stroke='%237aa3c8' stroke-opacity='.35'%3E%3Cpath d='M0 30C90 0 150 70 240 45S360 0 420 30M0 80C70 55 170 125 260 95S370 55 420 80M0 135C100 105 160 165 250 145S350 110 420 135'/%3E%3C/svg%3E"); }
+ul, ol { padding: 0; margin: 0; list-style: none; }
+.key { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; font-size: .9rem; padding-bottom: .4rem; border-bottom: 1px solid var(--iso); }
+.key li { display: flex; align-items: center; gap: .35rem; }
+.sides.split { display: grid; grid-template-columns: 1fr 5.5rem 1fr; }
+.side ol { display: flex; flex-wrap: wrap; }
+.station { display: flex; align-items: center; justify-content: center; width: 28px; height: 30px;
+           color: var(--ink); border: 2px solid transparent; }
+a.station:hover { border-color: var(--iso); }
+.station[aria-current], .station:target { border-color: var(--ink); background: var(--paper); }
+.month { display: flex; align-items: center; padding: 0 2px 0 6px; font-size: .75rem; color: var(--soft);
+         border-left: 1px solid var(--soft); margin: 3px 0; }
+@media (pointer: coarse) { .station { width: 44px; height: 44px; } }
+.ring { fill: var(--sheet); stroke: var(--ink); stroke-width: 1.8; }
+.dashed { stroke-dasharray: 3 2.6; }
+.faint { fill: none; stroke: var(--soft); stroke-width: 1; }
+.ink { fill: var(--ink); }
+.cross { stroke: var(--warm); stroke-width: 2.4; }
+.bar { stroke: var(--ink); stroke-width: 2; }
+.counts { display: flex; flex-wrap: wrap; gap: 0 1rem; margin: .2rem 0 0; font-variant-numeric: tabular-nums; }
+.aside { color: var(--soft); }
+.libraries { width: 100%; max-width: 46rem; margin-top: 1rem; border-collapse: collapse; overflow-wrap: normal;
+             font-size: .9rem; font-variant-numeric: tabular-nums; }
+.libraries caption { text-align: left; color: var(--soft); }
+.libraries th, .libraries td { padding: .2rem .25rem; border-bottom: 1px solid var(--iso); text-align: right; font-weight: normal; }
+.libraries th:first-child { text-align: left; }
+.libraries [scope="rowgroup"] { font-weight: 700; padding-top: .6rem; }
+
+/* cold front: blue line with triangles; warm front: red line with half discs */
+.front { position: relative; display: flex; align-items: center; justify-content: center; color: var(--cold); }
+.warm .front { color: var(--warm); }
+.front::before, .front::after { content: ""; position: absolute; }
+.front::before { top: 0; bottom: 0; left: .7rem; border-left: 3px solid; }
+.front::after { top: 0; bottom: 0; left: calc(.7rem + 3px); width: 11px; background: currentColor;
+  clip-path: polygon(0 6%, 100% 14%, 0 22%, 0 40%, 100% 48%, 0 56%, 0 74%, 100% 82%, 0 90%, 0 90%, 0 6%); }
+.warm .front::after { clip-path: none; background: radial-gradient(circle at 0 50%, currentColor 10px, transparent 11px) 0 0 / 11px 34px repeat-y; }
+.front span { font-size: .8rem; text-align: center; padding-left: 1.6rem; }
+
+.detail nav { display: flex; flex-wrap: wrap; gap: .5rem; margin: .5rem 0; }
+.detail nav a, button { display: inline-flex; align-items: center; min-height: 44px; padding: 0 .9rem; border: 2px solid var(--ink);
+  background: none; color: var(--ink); font: inherit; text-decoration: none; cursor: pointer; }
+.detail nav a[aria-current], button { background: var(--ink); color: var(--paper); }
+button:disabled { opacity: .5; cursor: wait; }
+.out { display: flex; flex-wrap: wrap; gap: 0 1.5rem; margin: .3rem 0; }
+.out a { display: inline-flex; align-items: center; min-height: 44px; }
+summary { min-height: 44px; display: flex; align-items: center; gap: .5rem; cursor: pointer; }
+summary::before { content: "+"; width: 1ch; font-weight: bold; }  /* flex hides the browser's own marker */
+details[open] > summary::before { content: "\2212"; }
+.searches ul { font-size: .9rem; padding: 0 0 .5rem 1.2rem; }
+.columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 1rem; }
+.ask { border-top: 2px solid var(--ink); margin-top: 1.5rem; padding-bottom: 3rem; }
+p.ask { padding-top: .8rem; }
+textarea { display: block; width: 100%; margin: .3rem 0 .6rem; padding: .6rem; font: inherit; color: var(--ink);
+           background: var(--sheet); border: 2px solid var(--soft); }
+
+@media (max-width: 40rem) { .libraries td:last-child, .libraries thead th:last-child { padding-left: .8rem; } }
+@media (max-width: 62rem) {
+  .sides.split { grid-template-columns: 1fr; }
+  .front { min-height: 2.2rem; justify-content: flex-start; }
+  .front::before { left: 0; right: 0; top: .2rem; bottom: auto; border-left: 0; border-top: 3px solid; }
+  .front::after { left: 0; right: 0; top: calc(.2rem + 3px); bottom: auto; width: auto; height: 9px;
+    clip-path: none; background: linear-gradient(135deg, currentColor 25%, transparent 25%) 0 0 / 34px 18px repeat-x,
+                                 linear-gradient(225deg, currentColor 25%, transparent 25%) 0 0 / 34px 18px repeat-x; }
+  .warm .front::after { background: radial-gradient(circle at 50% 0, currentColor 8px, transparent 9px) 0 0 / 34px 9px repeat-x; }
+  .front span { padding: .9rem 0 0; }
+}</style>
+</head>
+<body>
+
+
+<a class="skip" href="#detail">Skip to the selected question</a>
+
+
+
+
+
+<header>
+  <h1>hindcast</h1>
+  <p>Real questions people asked about Python libraries, replayed to an AI that could only search the docs, examples and code <em>as they stood that day</em>.</p>
+</header>
+
+<main>
+
+  
+  
+  <nav class="out" aria-label="Questions">
+    <a href="index.html#at-fastapi-16828-gemini-3.1-flash-lite">Back to the chart</a>
+    <a href="fastapi-16794-gemini-3.1-flash-lite.html#detail" title="pydantic form validation if a file is included in the form">Previous question</a>
+    <a href="fastapi-16857-gemini-3.1-flash-lite.html#detail" title="websockets endpoints taking http dependencies">Next question</a>
+  </nav>
+  <p class="fine">Every verdict is judged by an AI model (Claude Opus 5.6), not by a person.</p>
+  
+
+  <section id="detail" tabindex="-1" class="detail" aria-label="The selected question">
+  
+    
+    <h2><a href="https://github.com/fastapi/fastapi/discussions/16828">WebSocket routes bypass CORS and have no built-in Origin/Host validation (CSWSH, DNS rebinding): add TrustedOriginMiddleware or document the pattern?</a></h2>
+    <p class="fine">FastAPI discussion 16828. Asked 29 Nov 2026, 17:34 UTC; Gemini 3.1 Flash-Lite saw commit <code>05e6df7e90</code> (FastAPI 0.165.0)</p>
+    <nav aria-label="Agent">
+      <a href="fastapi-16828-gemini-3.1-flash-lite.html#detail" aria-current="true">Gemini 3.1 Flash-Lite</a><a href="fastapi-16828-gemini-3.5-flash-lite.html#detail" >Gemini 3.5 Flash-Lite</a><a href="fastapi-16828-baseline.html#detail" >Top search hit, no model</a>
+    </nav>
+    
+    <p class="out"><a href="https://github.com/fastapi/fastapi/discussions/16828">Read the question on GitHub</a> <a href="https://github.com/fastapi/fastapi/discussions/16828#discussioncomment-20213090">Read the accepted answer on GitHub</a></p>
+    <p class="fine">Links, not copies: those two posts belong to the people who wrote them.</p>
+    
+    
+      <h3>What it looked up</h3>
+      
+      <ol class="searches">
+      
+        <li><details><summary><span><q>FastAPI WebSocket Origin validation</q>: 8 passages</span></summary>
+          <ul><li>fastapi/exceptions.py &gt; WebSocketRequestValidationError</li><li>fastapi/telemetry/_api.py &gt; TelemetryData</li><li>docs/en/docs/advanced/websockets.md &gt; WebSockets</li><li>fastapi/exception_handlers.py &gt; websocket_request_validation_exception_handler</li><li>fastapi/exceptions.py &gt; WebSocketException</li><li>docs/en/docs/reference/websockets.md &gt; WebSockets - additional classes</li><li>docs/en/docs/advanced/websockets.md &gt; Using `Depends` and others</li><li>fastapi/applications.py &gt; websocket</li></ul></details></li>
+      
+      </ol>
+      
+      <div class="columns">
+        <div><h3>Its answer: solved</h3><pre>You are correct that standard CORS middleware does not apply to WebSocket handshakes and that `Origin` validation is required to prevent Cross-Site WebSocket Hijacking (CSWSH).
+
+As of the current version, FastAPI/Starlette does not provide a built-in `TrustedOriginMiddleware` specifically for WebSockets. The recommended approach is to implement this validation at the application level using **FastAPI dependencies**.
+
+### Recommended Pattern: Dependency-based Validation
+
+Since WebSocket routes in FastAPI support the `dependencies` parameter, you can create a reusable dependency to validate the `Origin` header (and optionally check for `Host` header consistency to mitigate DNS rebinding).
+
+```python
+from fastapi import WebSocket, WebSocketException, status, Header
+from typing import Annotated
+
+# Example of a whitelist of allowed origins
+ALLOWED_ORIGINS = [&#34;http://localhost:3000&#34;]
+
+async def verify_origin(
+    websocket: WebSocket,
+    origin: Annotated[str | None, Header()] = None,
+):
+    if origin not in ALLOWED_ORIGINS:
+        # Raise WebSocketException to abort the handshake
+        raise WebSocketException(code=status.WS_1008_POLICY_VIOLATION)
+
+@app.websocket(&#34;/ws&#34;, dependencies=[Depends(verify_origin)])
+async def ws(websocket: WebSocket):
+    await websocket.accept()
+    # ...
+```
+
+### Why this is the current best practice:
+1.  **Flexibility:** WebSocket requirements often vary significantly (e.g., authentication, protocol-specific checks), and dependencies allow you to share this logic across multiple endpoints easily.
+2.  **Explicit Security:** By requiring it as a dependency, you force developers to opt-in to security for their WebSocket routes, rather than relying on global middleware that might be accidentally misconfigured or bypassed.
+3.  **No breaking changes:** This approach works with the current FastAPI architecture without requiring changes to the core framework.
+
+If you believe this is a critical missing feature for broader security, I recommend opening a feature request on the [FastAPI GitHub repository](https://github.com/fastapi/fastapi) to track demand for a native middleware or an improved built-in pattern for WebSocket origin validation. For now, documenting this dependency-based pattern is the standard way to handle the requirement.</pre></div>
+        
+        <div>
+      
+      <h3>Why "solved"</h3>
+      <p>Says CORS does not cover WebSockets and checks Origin in a dependency before accept, as the accepted answer advises. The missing Depends import is trivial to fix.</p>
+      <p class="fine">Judged by an AI model (Claude Opus 5.6), not by a person.</p>
+      
+      
+</div>
+        
+      </div>
+      
+    
+    
+  
+  </section>
+
+
+
+  <p class="ask">This is a recording of saved runs. To ask your own question, <a href="https://github.com/pallavigowdaawork-prog/hindcast#run-it">run it locally</a>.</p>
+
+</main>
+
+</body>
+</html>
