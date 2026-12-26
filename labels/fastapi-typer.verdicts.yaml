@@ -1,0 +1,18 @@
+- {key: "994498534f", verdict: solved, reason: "Names TERMINAL_WIDTH as the variable Typer reads and passes it through env in invoke, which works while rich_utils is imported lazily during the first help call.", judge: "Claude Opus 5.6"}
+- {key: "ad9a9dc9a6", verdict: solved, reason: "Sets COLUMNS, which Rich reads when the console is built for each help call; this is one of the two variables in the accepted answer.", judge: "Claude Opus 5.6"}
+- {key: "f7991ecddb", verdict: wrong, reason: "A documentation test snippet about input prompts, nothing about terminal width.", judge: "Claude Opus 5.6"}
+- {key: "715d3e5498", verdict: dont_know, reason: "Only says it does not know.", judge: "Claude Opus 5.6"}
+- {key: "8d9cfbb3d5", verdict: solved, reason: "Explains the flag_value=None and UNSET clash and recommends pinning Click below 8.3, which is the accepted fix for someone staying on Typer 0.12.0.", judge: "Claude Opus 5.6"}
+- {key: "ac526193f9", verdict: solved, reason: "Correct cause and the accepted pin of Click below 8.3. It wrongly suggests Typer has no fixed release yet, but the pin gets the person past the problem.", judge: "Claude Opus 5.6"}
+- {key: "2c70915ae1", verdict: wrong, reason: "Its main claims are false for 0.26.5: Typer vendors Click so click.ParamType is no longer the class it uses, and typer does not export get_current_context. Only the parser option is sound.", judge: "Claude Opus 5.6"}
+- {key: "73e9dbe69d", verdict: partial, reason: "The parser argument, typer.Context and the warning against typer._click are right, but it also says Typer is built on the click package and to pass a click.ParamType to click_type, which does not match the vendored version.", judge: "Claude Opus 5.6"}
+- {key: "d7af6bd7df", verdict: dont_know, reason: "Says only that it does not know.", judge: "Claude Opus 5.6"}
+- {key: "6fea46889b", verdict: partial, reason: "Correct cause and a plausible local patch, but it only offers editing the library and misses the TERMINAL_WIDTH environment variable.", judge: "Claude Opus 5.6"}
+- {key: "8f83bce0a8", verdict: wrong, reason: "Its leading workaround is an invented TYPER_WIDTH variable, and its code passes rich_markup_mode to app.command, which does not take it; only the passing mention of setting it on the app would work.", judge: "Claude Opus 5.6"}
+- {key: "a4ce7b16fc", verdict: wrong, reason: "Unrelated CliRunner input test from the docs; nothing about help width.", judge: "Claude Opus 5.6"}
+- {key: "752c6233b3", verdict: partial, reason: "Rightly says echo passes escapes by design and untrusted text must be sanitized, but it offers print() as a safer option, which forwards the same escape bytes.", judge: "Claude Opus 5.6"}
+- {key: "990e9da018", verdict: partial, reason: "Rightly says the behaviour is by design and the app must sanitize, but it passes over the reported case of Typer's own error messages, which the app cannot sanitize and which is a real bug.", judge: "Claude Opus 5.6"}
+- {key: "f0afb68bea", verdict: dont_know, reason: "It only says that it does not know.", judge: "Claude Opus 5.6"}
+- {key: "4ba0cb97e6", verdict: dont_know, reason: "It only says that it does not know.", judge: "Claude Opus 5.6"}
+- {key: "5c0c9a9560", verdict: partial, reason: "Rightly says there is no official static version, but the Markdown on GitHub is not identical content: many code examples are include directives to docs_src. It also misses the fast button.", judge: "Claude Opus 5.6"}
+- {key: "cdce94502c", verdict: partial, reason: "Rightly says there is no official version and points to static Markdown, but many code examples there are only include directives, and it misses the fast button.", judge: "Claude Opus 5.6"}

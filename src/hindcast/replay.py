@@ -24,7 +24,7 @@ def answer_at(db: sqlite3.Connection, agent: Agent, repo: str, text: str, asked_
     started = time.perf_counter()
     answer = agent(text, lambda query: docs.search(query, asked_at))
     seconds = time.perf_counter() - started
-    return Replayed(answer, docs.commit_at(asked_at), docs.version(asked_at, repo.split("/")[1]), seconds)
+    return Replayed(answer, docs.commit_at(asked_at), docs.version(asked_at), seconds)
 
 
 def run_agent(db: sqlite3.Connection, name: str, agent: Agent, pairs: list[tuple[Question, Label]]) -> str:
@@ -32,7 +32,7 @@ def run_agent(db: sqlite3.Connection, name: str, agent: Agent, pairs: list[tuple
     done = {(r["repo"], r["number"]) for r in db.execute("SELECT repo, number FROM result WHERE agent = ?", (name,))}
     todo = [q for q, _ in pairs if (q.repo, q.number) not in done]
     for count, question in enumerate(todo):
-        print(f"{count + 1}/{len(todo)}: {name}, discussion {question.number}", flush=True)
+        print(f"{count + 1}/{len(todo)}: {name}, {question.repo} discussion {question.number}", flush=True)
         try:
             reply = answer_at(db, agent, question.repo, question.text, question.asked_at)
         except QuotaExhausted as stop:

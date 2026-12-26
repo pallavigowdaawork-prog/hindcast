@@ -15,6 +15,7 @@ ahead hides documentation that was there.
 import re
 import sqlite3
 import subprocess
+from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
@@ -22,16 +23,39 @@ from .model import Hit
 from .store import CACHE_DIR
 
 Sources = list[tuple[str, str]]  # (directory prefix, file suffix) to index
-SOURCES: dict[str, Sources] = {"fastapi/fastapi": [("docs/en/docs/", ".md"), ("fastapi/", ".py"), ("docs_src/", ".py")]}
-DEFAULT_SOURCES: Sources = [("docs/", ".md")]
+
+
+@dataclass(frozen=True)
+class Library:
+    name: str
+    sources: Sources
+    version_file: str  # holds __version__
+
+
+LIBRARIES = {
+    "fastapi/fastapi": Library("FastAPI", [("docs/en/docs/", ".md"), ("fastapi/", ".py"), ("docs_src/", ".py")],
+                               "fastapi/__init__.py"),
+    "fastapi/typer": Library("Typer", [("docs/", ".md"), ("typer/", ".py"), ("docs_src/", ".py")], "typer/__init__.py"),
+    "Kludex/starlette": Library("Starlette", [("docs/", ".md"), ("starlette/", ".py")], "starlette/__init__.py"),
+    "sqlalchemy/sqlalchemy": Library("SQLAlchemy", [("doc/build/", ".rst"), ("lib/sqlalchemy/", ".py"),
+                                                    ("examples/", ".py")], "lib/sqlalchemy/__init__.py"),
+}
+RST_PIECE_CHARS = 2000  # an agent reads no more of a passage than this
 STOPWORDS = set("the and for with that this are you not but can how what when from have has was use using "
                 "get does did why which would should could there their into your about any all one".split())
 HEADING = re.compile(r"^(#{1,6})\s+(.*?)(\s*\{\s*#[\w-]+\s*\})?\s*$")
 DEFINITION = re.compile(r"^( {0,4})(?:async def|def|class) (\w+)")
+RULER = re.compile(r"([!-/:-@\[-`{-~])\1*\s*$")  # one punctuation character, repeated
 
 
 class DocsError(RuntimeError):
     pass
+
+
+def library(repo: str) -> Library:
+    if repo not in LIBRARIES:
+        raise DocsError(f"unknown repository {repo!r}; hindcast knows {', '.join(LIBRARIES)}")
+    return LIBRARIES[repo]
 
 
 def clone_dir(repo: str) -> Path:
@@ -42,18 +66,19 @@ def sync_clone(repo: str) -> None:
     """Make the local bare clone current (full history: the rule needs every commit date)."""
     target = clone_dir(repo)
     if target.exists():
-        run_git(target, "fetch", "--quiet", "origin", "+refs/heads/*:refs/heads/*")
+        run_git(target, "fetch", "--quiet", "origin", "+refs/heads/*:refs/heads/*",
+                "+refs/tags/*:refs/tags/*")
     else:
         target.parent.mkdir(parents=True, exist_ok=True)
         git("clone", "--bare", "--quiet", f"https://github.com/{repo}.git", str(target))
 
 
-def run_git(git_dir: Path, *args: str) -> bytes:
-    return git("--git-dir", str(git_dir), *args)
+def run_git(git_dir: Path, *args: str, stdin: bytes | None = None) -> bytes:
+    return git("--git-dir", str(git_dir), *args, stdin=stdin)
 
 
-def git(*args: str) -> bytes:
-    done = subprocess.run(["git", *args], capture_output=True)
+def git(*args: str, stdin: bytes | None = None) -> bytes:
+    done = subprocess.run(["git", *args], input=stdin, capture_output=True)
     if done.returncode:
         raise DocsError(f"git {' '.join(args)} failed: {done.stderr.decode(errors='replace').strip()}")
     return done.stdout
@@ -69,7 +94,9 @@ def query_terms(text: str, limit: int = 30) -> list[str]:
 
 
 def split_sections(path: str, text: str) -> list[tuple[str, str]]:
-    """(heading, text) per markdown section or per Python function and class."""
+    """(heading, text) per markdown or RST section, or per Python function and class."""
+    if path.endswith(".rst"):
+        return _split_rst(text)
     sections, heading, lines, fenced = [], "(intro)", [], False
     for line in text.splitlines():
         if path.endswith(".py"):
@@ -85,9 +112,37 @@ def split_sections(path: str, text: str) -> list[tuple[str, str]]:
     return [(h, t) for h, t in sections if t.strip()]
 
 
+def _split_rst(text: str) -> list[tuple[str, str]]:
+    """A title starts a block and is underlined at least as far as it is long; an overline belongs to it."""
+    lines, sections, heading, start = text.splitlines(), [], "(intro)", 0
+    for i, (title, under) in enumerate(zip(lines, lines[1:])):
+        under = under.rstrip()
+        if not title.strip() or RULER.match(title) or not RULER.match(under) or len(under) < len(title.rstrip()):
+            continue
+        over = i > 0 and bool(RULER.match(lines[i - 1])) and lines[i - 1][0] == under[0]
+        begin = i - over
+        if (title[0].isspace() and not over) or (begin and lines[begin - 1].strip()):  # indented block, or mid-text
+            continue
+        sections.append((heading, "\n".join(lines[start:begin])))
+        heading, start = title.strip(), begin
+    sections.append((heading, "\n".join(lines[start:])))
+    return [(h, piece) for h, t in sections for piece in _pieces(t) if piece.strip()]
+
+
+def _pieces(text: str) -> list[str]:
+    """Cut at blank lines so that each piece can be read whole; a longer paragraph stays one piece."""
+    pieces: list[str] = []
+    for block in re.split(r"\n(?=[ \t]*\n)", text):
+        if pieces and len(pieces[-1]) + 1 + len(block) <= RST_PIECE_CHARS:
+            pieces[-1] += "\n" + block
+        else:
+            pieces.append(block)
+    return pieces
+
+
 class Docs:
-    def __init__(self, db: sqlite3.Connection, git_dir: Path, sources: Sources):
-        self.db, self.git_dir, self.sources = db, git_dir, sources
+    def __init__(self, db: sqlite3.Connection, git_dir: Path, sources: Sources, version_file: str = ""):
+        self.db, self.git_dir, self.sources, self.version_file = db, git_dir, sources, version_file
 
     def commit_at(self, asked_at: datetime) -> str:
         if asked_at.tzinfo is None:
@@ -103,14 +158,18 @@ class Docs:
             raise DocsError(f"no commit older than {asked_at.isoformat()} in {self.git_dir}")
         return newest_ok
 
-    def version(self, asked_at: datetime, package: str) -> str | None:
-        """The library's own __version__ at that moment."""
+    def version(self, asked_at: datetime) -> str | None:
+        """The library's own __version__ at that moment, or else the last release tagged before it."""
+        if not self.version_file:
+            return None
         try:
-            source = run_git(self.git_dir, "show", f"{self.commit_at(asked_at)}:{package}/__init__.py").decode()
+            commit = self.commit_at(asked_at)
+            source = run_git(self.git_dir, "show", f"{commit}:{self.version_file}").decode()
+            if found := re.search(r'__version__ = "([^"]+)"', source):
+                return found.group(1)
+            return run_git(self.git_dir, "describe", "--tags", "--abbrev=0", commit).decode().strip().removeprefix("v")
         except DocsError:
             return None
-        found = re.search(r'__version__ = "([^"]+)"', source)
-        return found.group(1) if found else None
 
     def search(self, query: str, asked_at: datetime, limit: int = 8) -> list[Hit]:
         commit = self.commit_at(asked_at)
@@ -150,8 +209,7 @@ class Docs:
             raise DocsError(f"nothing under {[p for p, _ in self.sources]} at commit {commit[:10]} in {self.git_dir}")
         # read everything from git before writing, so the database is locked for the writing only
         known = self._chunked()
-        texts = {blob: (path, run_git(self.git_dir, "cat-file", "blob", blob).decode("utf-8", errors="replace"))
-                 for blob, path in {b: p for p, b in files if b not in known}.items()}
+        texts = self._read({b: p for p, b in files if b not in known})
         self.db.execute("BEGIN IMMEDIATE")  # one writer at a time; another may have indexed some of this meanwhile
         known = self._chunked()
         for blob, (path, text) in texts.items():
@@ -162,6 +220,20 @@ class Docs:
             self.db.execute("INSERT INTO chunked VALUES (?)", (blob,))
         self.db.executemany("INSERT OR IGNORE INTO tree_file VALUES (?, ?, ?)", [(commit, p, b) for p, b in files])
         self.db.commit()
+
+    def _read(self, wanted: dict[str, str]) -> dict[str, tuple[str, str]]:
+        """blob -> (path, text), all from one git process. Each answer is "<sha> blob <size>", then that many bytes."""
+        out = run_git(self.git_dir, "cat-file", "--batch", stdin="".join(f"{blob}\n" for blob in wanted).encode())
+        texts, at = {}, 0
+        for blob, path in wanted.items():
+            end = out.index(b"\n", at)
+            header = out[at:end].split()
+            if len(header) != 3:
+                raise DocsError(f"git could not read {path} ({blob}) in {self.git_dir}")
+            at, size = end + 1, int(header[2])
+            texts[blob] = (path, out[at:at + size].decode("utf-8", errors="replace"))
+            at += size + 1
+        return texts
 
     def _chunked(self) -> set[str]:
         return {r[0] for r in self.db.execute("SELECT blob FROM chunked")}
@@ -175,4 +247,5 @@ def _parse_tree(listing: bytes):
 
 
 def docs_for(db: sqlite3.Connection, repo: str) -> Docs:
-    return Docs(db, clone_dir(repo), SOURCES.get(repo, DEFAULT_SOURCES))
+    known = library(repo)
+    return Docs(db, clone_dir(repo), known.sources, known.version_file)

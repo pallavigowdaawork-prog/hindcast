@@ -1,0 +1,24 @@
+# Questions drawn at random (hindcast draw, seed 1225).
+repo: fastapi/typer
+labels:
+  - discussion: 1816
+  - discussion: 1520
+  - discussion: 1718
+  - discussion: 1971
+  - discussion: 1944
+  - discussion: 1985
+# Drawn or checked, but not run: the docs, examples and source could not hold the accepted answer when the question was
+# asked, or the question is unsafe to replay.
+left_out:
+  - {discussion: 2024, why: "the answer is a maintainer's plan and a decision not to accept pull requests, written nowhere."}
+  - {discussion: 1786, why: "the fix is a release made after the question."}
+  - {discussion: 1795, why: "the fix is a pull request and release made after the question."}
+  - {discussion: 1937, why: "the answer is a maintainer's plan to remove the module in a pull request not yet merged."}
+  - {discussion: 1887, why: "the accepted answer is only a pointer to a later fix."}
+  - {discussion: 1832, why: "the answer rests on a new exception class from a later pull request and unwritten plans."}
+  - {discussion: 1797, why: "the answer is a maintainer saying themes may be discussed internally, a plan written nowhere."}
+  - {discussion: 1908, why: "the accepted answer is only a pointer to a later fix."}
+  - {discussion: 1794, why: "the accepted answer is only a pointer to a later fix."}
+  - {discussion: 1790, why: "the accepted answer is only a pointer to a pull request with the fix."}
+  - {discussion: 2020, why: "the fix is a release made after the question."}
+  - {discussion: 1751, why: "the fix is a pull request made after the question."}
